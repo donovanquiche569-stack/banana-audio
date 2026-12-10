@@ -26,7 +26,7 @@ The scores say how close the result is to the clean recording, in dB (SI-SDR, hi
 | A ticking clock | 6.0 | **8.6** | 7.0 |
 | White noise | 8.0 | 13.0 | **14.0** |
 
-One recording per row, so take them as a rough guide. Runs differ a little, too: the chime is the mean of four, from 18.0 to 19.1. Only the chime's recordings are in this repository.
+One recording per row, so take them as a rough guide. Runs differ a little, too: the chime is the mean of four, from 18.0 to 19.1, and the files in `examples/` are from the 19.1 one. The other recordings are not in this repository.
 
 It is the wrong tool for an even hiss (use a denoiser), for music or other people's talk under a voice (use a stem separator), and for adding or restoring a sound: when asked to fill a gap, the model drew speech that was never said. Crowds, several speakers, sirens and wind are untested.
 
@@ -69,6 +69,8 @@ You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and 
 | Vertex AI | `GEMINI_API_KEY` (its API key) and `GOOGLE_GEMINI_BASE_URL=https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT/locations/global/publishers/google` |
 | A gateway that speaks the Gemini API | `GEMINI_API_KEY` (its key) and `GOOGLE_GEMINI_BASE_URL=https://your.gateway` |
 | No API | nothing: add `--by-hand`. The tool writes the pictures and the prompt, you edit them in any app, and the same command goes on from there |
+
+`GOOGLE_API_KEY` is read only when `GEMINI_API_KEY` is not set.
 
 - **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents. A call that breaks off keeps its finished pictures and goes on from them.
 - **Privacy:** a picture shows 8.2 seconds of your recording, and a spectrogram can be turned back into understandable speech. Don't send what you may not share.

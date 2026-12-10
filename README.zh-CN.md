@@ -26,7 +26,7 @@
 | 时钟滴答 | 6.0 | **8.6** | 7.0 |
 | 白噪声 | 8.0 | 13.0 | **14.0** |
 
-每行只测了一段录音，当作大致参考。同样的命令每次结果也略有出入：提示音是四次的平均，从 18.0 到 19.1。仓库里只放了提示音这个例子的录音。
+每行只测了一段录音，当作大致参考。同样的命令每次结果也略有出入：提示音是四次的平均，从 18.0 到 19.1，`examples/` 里放的是 19.1 那次的文件。其他几段录音没有放进仓库。
 
 这些情况不要用它：均匀的底噪（用降噪软件）、人声底下的音乐或别人说话（用人声分离工具）、添加或修补声音。让它补一段缺失的语音，它画出来的是没人说过的话。人群、多人说话、警报、风声都还没测过。
 
@@ -69,6 +69,8 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 | Vertex AI | `GEMINI_API_KEY` 填它的 API key，再加 `GOOGLE_GEMINI_BASE_URL=https://aiplatform.googleapis.com/v1/projects/你的项目/locations/global/publishers/google` |
 | 兼容 Gemini API 的网关 | `GEMINI_API_KEY` 填网关的 key，再加 `GOOGLE_GEMINI_BASE_URL=https://你的网关` |
 | 什么接口都没有 | 不用设置，命令后面加 `--by-hand`。工具会写出图片和提示词，你用任何软件改好图，再跑一次同样的命令就接着往下走 |
+
+没有设置 `GEMINI_API_KEY` 时，才会去读 `GOOGLE_API_KEY`。
 
 - **费用：** 按谷歌 2026 年 12 月的[价格](https://ai.google.dev/gemini-api/docs/pricing)，每改一张图约 6 美分。每张图改两遍取平均，所以一处短声音约 12 美分。中途断了，已改好的图会留着，重跑时接着用。
 - **隐私：** 每张图包含 8.2 秒录音，而频谱图可以还原成听得懂的话。不能外传的录音不要发。

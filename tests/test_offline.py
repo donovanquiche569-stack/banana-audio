@@ -245,7 +245,8 @@ def test_api(folder):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), StandIn)
     server.pictures = [{"png": p.read_bytes(), "t0": float(p.name.split("s-")[0])} for p in pictures.glob("*.png")]
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    os.environ.update(GEMINI_API_KEY="secret-key", GOOGLE_GEMINI_BASE_URL=f"http://127.0.0.1:{server.server_port}")
+    address = f"http://127.0.0.1:{server.server_port}"
+    os.environ.update(GEMINI_API_KEY="secret-key", GOOGLE_API_KEY="for-something-else", GOOGLE_GEMINI_BASE_URL=address)
     tool.RETRY_AFTER, tool.PARALLEL = (0, 0, 0), 1
 
     StandIn.plan = ["bad key"] * 4

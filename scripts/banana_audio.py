@@ -621,7 +621,9 @@ def get_edits(spans, folder, args):
                 file=sys.stderr,
             )
         sys.exit("Keep the picture's 3:2 frame (.jpg and .webp are fine too). Then run the same command again.")
-    key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY")
+    # Google's SDK prefers GOOGLE_API_KEY. Here the key the README names wins, or a Google key that happens to be set
+    # for something else would be sent to the gateway in GOOGLE_GEMINI_BASE_URL.
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not key:
         sys.exit(
             "No API key. Set GEMINI_API_KEY (from https://aistudio.google.com/apikey), "
