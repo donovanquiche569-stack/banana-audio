@@ -1,14 +1,14 @@
 # banana-audio
 
-[中文说明](README.zh-CN.md)
+**English** · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Português](docs/README.pt-BR.md) · [Русский](docs/README.ru.md)
 
 Erase one particular sound from a recording (a bell, a chime, bird calls, footsteps) and keep the voice.
 
-A spectrogram shows sound as a picture. You say what the unwanted sound looks like in that picture, Google's image model Nano Banana 3 erases it there, and the edited picture is then used as a mask on your original recording. No sound is generated: the recording is only turned down where the picture went dark, and everything outside the spans you name stays exactly as it was.
+A spectrogram shows sound as a picture. You say what the unwanted sound looks like in that picture, Google's image model Nano Banana 3 erases it there, and the edited picture is then used as a mask on your original recording. No sound is generated, and the picture is never turned back into audio: the recording is only turned down where the picture went dark, and everything outside the spans you name stays exactly as it was.
 
 ![Before, after, and what was removed](examples/check.png)
 
-*A chime rings over "We choose to go to the Moon" (Kennedy, 1962). Top: with the chime. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) or [download it](examples/demo.mp4).*
+*A chime, mixed in for this demo, rings over "We choose to go to the Moon" (Kennedy, 1962). Top: with the chime. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) or [download it](examples/demo.mp4).*
 
 It is an agent skill (for Claude Code and other agents that read `SKILL.md`) and a plain command-line tool.
 
@@ -26,7 +26,7 @@ The scores say how close the result is to the clean recording, in dB (SI-SDR, hi
 | A ticking clock | 6.0 | **8.6** | 7.0 |
 | White noise | 8.0 | 13.0 | **14.0** |
 
-One recording per row, so take them as a rough guide. Runs differ a little, too: the chime is the mean of four, from 18.0 to 19.1, and the files in `examples/` are from the 19.1 one. The other recordings are not in this repository.
+One recording per row, so take them as a rough guide. Runs differ a little, too: the chime's score is the mean of four runs, from 18.0 to 19.1, and the files in `examples/` are from the 19.1 run. The other recordings are not in this repository.
 
 It is the wrong tool for an even hiss (use a denoiser), for music or other people's talk under a voice (use a stem separator), and for adding or restoring a sound: when asked to fill a gap, the model drew speech that was never said. Crowds, several speakers, sirens and wind are untested.
 
@@ -59,7 +59,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 
 You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and one picture per place with BEFORE, AFTER and REMOVED. If voice shows up in REMOVED, the edit took some of it.
 
-**The description decides everything.** "Remove the birds" did nothing (3.0 → 3.1 dB); describing their strokes and their height took them out (→ 15.6 dB; here the clean recording's picture was at hand for the description). [SKILL.md](SKILL.md) lists what common sounds look like.
+**The description decides everything.** "Remove the birds" did nothing (3.0 → 3.1 dB); describing their strokes and their height took them out (→ 15.6 dB; here the clean recording's picture was at hand for the description). [SKILL.md](SKILL.md) lists what common sounds look like. Write the description in English: everything here was tested that way.
 
 ## Where the pictures go
 
@@ -68,11 +68,11 @@ You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and 
 | A Gemini API key | `GEMINI_API_KEY` |
 | Vertex AI | `GEMINI_API_KEY` (its API key) and `GOOGLE_GEMINI_BASE_URL=https://aiplatform.googleapis.com/v1/projects/YOUR_PROJECT/locations/global/publishers/google` |
 | A gateway that speaks the Gemini API | `GEMINI_API_KEY` (its key) and `GOOGLE_GEMINI_BASE_URL=https://your.gateway` |
-| No API | nothing: add `--by-hand`. The tool writes the pictures and the prompt, you edit them in any app, and the same command goes on from there |
+| No API | nothing: add `--by-hand`. The tool writes the pictures and the prompt and stops. Edit the pictures in any app, run the same command again, and it goes on from there |
 
 `GOOGLE_API_KEY` is read only when `GEMINI_API_KEY` is not set.
 
-- **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents. A call that breaks off keeps its finished pictures and goes on from them.
+- **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents. If a run breaks off, its finished pictures are kept and the next run goes on from them.
 - **Privacy:** a picture shows 8.2 seconds of your recording, and a spectrogram can be turned back into understandable speech. Don't send what you may not share.
 - **Tested** on Linux, through Vertex AI and through a gateway. For the plain Gemini API no valid key was at hand: Google's server accepts the request's format, and the rest of that route has been run against a stand-in server.
 - **Other models:** on the hardest of the three chimes (9.8 dB untouched, 17 to 19 with Nano Banana 3), one try with Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) gave 15.0. An edit made with a GPT image model gave 4.0: it redrew the picture and damaged the voice. The tool warns when that happens.
@@ -81,9 +81,9 @@ You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and 
 
 1. Each span becomes one or more greyscale pictures of 8.2 seconds and 0-12 kHz (24 kHz sound, 1024-point FFT, 80 dB from black to white).
 2. Nano Banana 3 erases the described shape, twice.
-3. The difference between the pictures, averaged and corrected for overall brightness, is how many dB each spot is turned down. This gain is applied to the original at its full sample rate, in every channel, with its own phase. Above 12 kHz it follows the gain at 11-12 kHz.
+3. The difference between the picture before and after, averaged over the two edits and corrected for shifts in overall brightness, says how many dB each spot is turned down. This gain is applied to the original at its full sample rate, in every channel, with the channel's own phase. Above 12 kHz it follows the gain at 11-12 kHz.
 
-Long recordings are fine: only the 8.2-second pictures around your spans go to the model. An hour of stereo took under a minute besides the model's time, and 3.5 GB of memory.
+Long recordings are fine: only the 8.2-second pictures around your spans go to the model. Processing an hour of stereo took under a minute besides the model's time and used 3.5 GB of memory.
 
 Turning the edited picture itself back into sound also works, but then the whole recording is artificial.
 
