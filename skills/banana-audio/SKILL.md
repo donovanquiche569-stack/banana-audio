@@ -1,6 +1,8 @@
 ---
 name: banana-audio
 description: Erase one particular sound that lies over a recording (applause and cheering, a bell, a chime or beep, bird calls, footsteps, clock ticks) and keep the voice and everything else, by letting Google's image model Nano Banana 3 edit the recording's spectrogram picture. Use whenever the user wants a specific noise taken out of an interview, a speech, a field recording or a clip's sound, says that ordinary noise reduction did not help, or asks to process audio with Nano Banana or through a spectrogram (去掉录音里的掌声 / 欢呼声 / 铃声 / 鸟叫 / 提示音 / 脚步声, 只去掉某个声音, 降噪没用, 用 banana 处理音频, 频谱图改声音). It also says what to use instead when only the voice should be left, for an even hiss, music under a voice, adding a sound or cutting a word.
+license: MIT
+compatibility: Needs ffmpeg, uv (or Python 3.10+ with numpy), internet access and a Gemini API key with billing. Without a key the pictures can be edited by hand.
 ---
 
 # banana-audio
@@ -15,11 +17,11 @@ uv run $A erase rec.wav -o rec_clean.wav --at 7:8.4 --at 9.5:10.9 --what "how it
 uv run $A erase rec.wav -o rec_clean.wav --silence 20:31.5 --at 31.5:34 --what "how it looks"   # 11 s with nothing to keep, then the sound under a voice
 ```
 
-It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that has numpy works. Input is any audio or video file that ffmpeg reads. Output is a 24-bit `.wav` with the input's sample rate, channels and length.
+It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that has numpy works. Input is any audio or video file that ffmpeg reads. Output is a 24-bit `.wav` with the input's sample rate, channels and length. The [repository](https://github.com/donovanquiche569-stack/banana-audio) has the measured scores and the example recordings named below.
 
 ## Before the first call
 
-- **Key:** `GEMINI_API_KEY`. If none is set, ask the user for one, or use `--by-hand` (below). `GOOGLE_GEMINI_BASE_URL` sends the calls to Vertex AI or another gateway; the README has the addresses.
+- **Key:** `GEMINI_API_KEY`. If none is set, ask the user for one, or use `--by-hand` (below). `GOOGLE_GEMINI_BASE_URL` sends the calls to Vertex AI or another gateway; the [README](https://github.com/donovanquiche569-stack/banana-audio#where-the-pictures-go) has the addresses.
 - **Cost:** about 6 US cents per edit and two edits per picture, so about 12 cents for one short place. Tell the user before a job with many places.
 - **Privacy:** every picture shows 8.2 s of the recording and goes to the provider of the model, and a spectrogram can be turned back into understandable speech. Ask first if the recording may be confidential.
 
@@ -28,7 +30,7 @@ It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that 
 | The user wants | Use |
 |---|---|
 | One sound taken off a voice or a field recording, and everything else left as it is | this skill |
-| Nothing but the voice: the room's own sound has to go as well | an AI speech denoiser such as [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): free, on the user's own machine, and ahead of this skill on a voice from a silent studio (the README has the scores). This skill can do it too, but say so before spending the user's money |
+| Nothing but the voice: the room's own sound has to go as well | an AI speech denoiser such as [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): free, on the user's own machine, and ahead of this skill on a voice from a silent studio ([scores](https://github.com/donovanquiche569-stack/banana-audio#what-it-is-good-for)). This skill can do it too, but say so before spending the user's money |
 | An even hiss taken off | a denoiser, e.g. `ffmpeg -i in.wav -af afftdn=nr=30:nf=-35 out.wav` with `nf` near the noise floor (try −20 to −50). It beat this tool on white noise |
 | Music or other people's talk taken from under a voice | a stem separator such as demucs. In the picture both look much like the wanted voice |
 | A sound added | mix in a real recording of it, e.g. with ffmpeg's `amix`. Asked once to draw bird calls in, the model drew none |
@@ -53,7 +55,7 @@ It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that 
    | Clock ticks | short level lines stacked like a comb, repeating at even steps |
    | Footsteps | groups of hair-thin, faint, full-height vertical lines, with grey grain between them |
 
-   What worked for a chime that rang three times during a speech (`examples/speech_with_chime.flac`):
+   What worked for a chime that rang three times during a speech (`examples/speech_with_chime.flac` in the repository):
 
    ```bash
    uv run $A erase speech_with_chime.flac -o clean.wav --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
@@ -61,7 +63,7 @@ It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that 
      --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
    ```
 
-   What worked for a cheering stadium (`examples/speech_with_crowd.flac`). The crowd is under the whole passage and never alone for more than 6 s, so one span covers it all, and `--keep` says that the pauses should end up silent:
+   What worked for a cheering stadium (`examples/speech_with_crowd.flac` in the repository). The crowd is under the whole passage and never alone for more than 6 s, so one span covers it all, and `--keep` says that the pauses should end up silent:
 
    ```bash
    uv run $A erase speech_with_crowd.flac -o clean.wav --at 0:15.2 \
@@ -69,9 +71,11 @@ It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that 
      --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
    ```
 4. **Erase.** The tool prints how many edits it will make, four at a time. One short place took 33 to 85 s in the tests, three places 43 to 87 s, and a 60 s span needs 18 edits. Give a long call a long timeout or run it in the background. If it breaks off, run the same command again: finished edits are kept. `--pictures DIR` keeps all pictures even after success: look there at what the model drew, and delete an edit to have only that one made again. `--hz LOW:HIGH` leaves all other pitches untouched; it is optional and must be generous, because a band drawn slightly too narrow leaves the sound in.
-5. **Check the work.** You can't hear it, so read `rec_clean.check.png` (with several spans, one such file for each): the REMOVED panel should hold only the unwanted sound. Clear, bending voice stacks in it, or a soft patch right before or after a word (a consonant), mean that the edit took some of the voice; faint traces are normal. AFTER must not show lines that BEFORE doesn't have: those are the model's own, and a NOTE says so when its two edits contradict each other. To see them better, `look` at `rec_clean.removed.wav`, which is the same thing to listen to.
+5. **Check the work.** Exit status 3 means that the tool's own check rejected the result: the model redrew a picture, or its two edits of one picture contradict each other. The files are there to look at, not to hand over. Run the same command once more: it keeps the good edits and makes only the doubtful ones anew. If it is rejected again, do what the REJECTED line says.
 
-   For each span the tool prints how many of the loud spots it turned down by more than 6 dB, how loud the removed sound is next to the whole, and by how much the model drew the whole picture darker or brighter (already corrected). These are for information. NOTE lines say what needs a closer look; no NOTE only means that nothing looked wrong to the tool.
+   Status 0 only means that nothing looked wrong to the tool. You can't hear the result, so read `rec_clean.check.png` (with several spans, one such file for each): the REMOVED panel should hold only the unwanted sound. Clear, bending voice stacks in it, or a soft patch right before or after a word (a consonant), mean that the edit took some of the voice; faint traces are normal. AFTER must not show lines that BEFORE doesn't have: those are the model's own. To see them better, `look` at `rec_clean.removed.wav`, which is the same thing to listen to.
+
+   For each span the tool prints how many of the loud spots it turned down by more than 6 dB, how loud the removed sound is next to the whole, and by how much the model drew the whole picture darker or brighter (already corrected). These are for information. NOTE lines say what needs a closer look.
    - The sound is still there: describe its strokes more exactly, or name the ones that were missed.
    - The voice was eaten: describe the voice, its consonants too, in `--keep`, add `--hz`, or shorten the span.
    - Lines that were never there: give the stretches without any wanted sound to `--silence`.
@@ -82,7 +86,7 @@ To put it back into a clip without touching the picture: `ffmpeg -i clip.mp4 -i 
 
 ## Without an API: `--by-hand`
 
-Add `--by-hand` to the same `erase` command. It writes the pictures and the prompt to `rec_clean.pictures/`, says which file to save each edited picture as, and stops with exit status 1, because there is no result yet. Once those files are there, the same command finishes the job. Any editor will do that keeps the rest of the picture exactly in place. Nano Banana 3 does. Nano Banana 2.1 came close on the one chime it was tried on, and a GPT image model redrew the picture and damaged the voice; the tool warns when that happens.
+Add `--by-hand` to the same `erase` command. It writes the pictures and the prompt to `rec_clean.pictures/`, says which file to save each edited picture as, and stops with exit status 1, because there is no result yet. Once those files are there, the same command finishes the job. Any editor will do that keeps the rest of the picture exactly in place. Nano Banana 3 does. Nano Banana 2.1 came close on the one chime it was tried on, and a GPT image model redrew the picture and damaged the voice; the tool rejects such a picture.
 
 ## Limits
 
@@ -91,5 +95,3 @@ Add `--by-hand` to the same `erase` command. It writes the pictures and the prom
 - Where a crowd is as loud as the voice, about a tenth of its power stays under the words (-8 to -10 dB), and the voice loses some brightness (3 to 7 dB between 1 and 4 kHz).
 - Not tested: music, several speakers, sirens, wind.
 - If the recording is evidence or an archive piece, keep the original next to the cleaned one and say that a sound was removed.
-
-README.md has the measured scores.

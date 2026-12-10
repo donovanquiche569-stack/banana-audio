@@ -10,7 +10,7 @@ Un spectrogramme montre le son sous forme d'image. Vous décrivez à quoi ressem
 
 *Les applaudissements et acclamations pendant « We choose to go to the Moon » (Kennedy, 1962). Ils sont dans l'enregistrement d'origine ; rien n'a été ajouté. En haut : l'enregistrement d'origine. Au milieu : après. En bas : ce qui a été retiré. [Écouter](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) ou [télécharger](../examples/demo.mp4).*
 
-C'est à la fois une skill pour agents (Claude Code et les autres agents qui lisent `SKILL.md`) et un simple outil en ligne de commande.
+C'est à la fois une skill pour agents (Claude Code, Codex, Antigravity et les autres agents qui lisent `SKILL.md`) et un simple outil en ligne de commande.
 
 ## Ce qu'il fait bien et ce qu'il ne fait pas
 
@@ -40,32 +40,47 @@ Ce n'est pas non plus le bon outil pour retirer de la musique ou d'autres voix e
 Il vous faut [ffmpeg](https://ffmpeg.org/), [uv](https://docs.astral.sh/uv/) (ou Python 3.10+ avec numpy) et une [clé d'API Gemini](https://aistudio.google.com/apikey) avec facturation activée, car les modèles d'image de Google n'ont pas d'offre gratuite. [Sans clé](#où-vont-les-images), vous pouvez modifier les images vous-même.
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-C'est le dossier de skills de Claude Code ; les autres agents ont le leur. Demandez ensuite : *« Enlève les applaudissements du fichier speech.wav. »* L'agent regarde l'image, décrit le son, l'efface et vérifie le résultat.
+L'installateur (il lui faut Node.js) demande à quel agent la skill est destinée. Elle s'installe aussi comme plugin, également en une ligne :
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+Demandez ensuite : *« Enlève les applaudissements du fichier speech.wav. »* L'agent regarde l'image, décrit le son, l'efface et vérifie le résultat.
 
 ## En ligne de commande
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. Où est le son, et à quoi ressemble-t-il ?
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. L'effacer : un --at par passage
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Vous obtenez `clean.wav`, `clean.removed.wav` avec le son retiré, et une image par passage avec BEFORE (avant), AFTER (après) et REMOVED (ce qui a été retiré). Si la voix apparaît dans REMOVED, la retouche en a emporté une partie.
 
+L'outil se contrôle aussi lui-même. Si le modèle a redessiné une image, ou si ses deux retouches d'une même image se contredisent, il rejette le résultat et se termine avec le code de sortie 3. Relancez la même commande : seules les retouches douteuses sont refaites.
+
 Là où le son indésirable est seul, par exemple de longs applaudissements entre deux phrases, écrivez `--silence START:END` au lieu de `--at`. Ce passage devient silencieux sans passer par le modèle : cela ne coûte rien, et le modèle ne peut pas y dessiner une voix qui n'a jamais existé.
 
-**Tout dépend de la description.** « Enlève les oiseaux » n'a rien changé (3,0 → 3,1 dB) ; décrire leurs traits et leur hauteur les a fait disparaître (→ 15,6 dB ; dans ce cas, on avait l'image de l'enregistrement propre sous les yeux pour rédiger la description). [SKILL.md](../SKILL.md) indique à quoi ressemblent les sons courants. Écrivez la description en anglais : ici, tout a été testé ainsi.
+**Tout dépend de la description.** « Enlève les oiseaux » n'a rien changé (3,0 → 3,1 dB) ; décrire leurs traits et leur hauteur les a fait disparaître (→ 15,6 dB ; dans ce cas, on avait l'image de l'enregistrement propre sous les yeux pour rédiger la description). [SKILL.md](../skills/banana-audio/SKILL.md) indique à quoi ressemblent les sons courants. Écrivez la description en anglais : ici, tout a été testé ainsi.
 
 ## Où vont les images
 
@@ -81,7 +96,7 @@ Là où le son indésirable est seul, par exemple de longs applaudissements entr
 - **Coût :** environ 6 cents américains par image aux [tarifs](https://ai.google.dev/gemini-api/docs/pricing) de Google de décembre 2026. Chaque image est modifiée deux fois et la moyenne est retenue, soit environ 12 cents pour un court passage et 24 pour l'exemple ci-dessus. Si une exécution s'interrompt, les images terminées sont conservées et la suivante repart de là.
 - **Confidentialité :** une image montre 8,2 secondes de votre enregistrement, et un spectrogramme peut être reconverti en parole compréhensible. N'envoyez pas ce que vous ne pouvez pas partager.
 - **Testé** sous Linux, via Vertex AI et via une passerelle. Pour l'API Gemini directe, aucune clé valide n'était disponible : le serveur de Google accepte le format de la requête, et le reste de ce chemin a été testé avec un serveur factice.
-- **Autres modèles :** sur le plus difficile des trois carillons (9,8 dB sans traitement, 17 à 19 avec Nano Banana 3), un essai avec Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) a donné 15,0. Une retouche faite avec un modèle d'image GPT a donné 4,0 : il a redessiné l'image et abîmé la voix. L'outil avertit quand cela arrive.
+- **Autres modèles :** sur le plus difficile des trois carillons (9,8 dB sans traitement, 17 à 19 avec Nano Banana 3), un essai avec Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) a donné 15,0. Une retouche faite avec un modèle d'image GPT a donné 4,0 : il a redessiné l'image et abîmé la voix. L'outil rejette une telle image.
 
 ## Comment ça marche
 

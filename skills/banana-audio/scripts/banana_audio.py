@@ -13,6 +13,9 @@ is generated, and everything outside the spans you name stays as it was.
 
 Needs ffmpeg, numpy and a Gemini API key in GEMINI_API_KEY. GOOGLE_GEMINI_BASE_URL points it at Vertex AI or at any
 gateway that speaks the same API. With --by-hand it needs no key: you edit the pictures yourself.
+
+Exit status: 0 = done, 1 = stopped without a result, 2 = wrong arguments, 3 = there is a result, but the tool's own
+check rejects it.
 """
 
 from __future__ import annotations
@@ -44,6 +47,9 @@ OVERLAP = 94  # frames that neighbouring pictures share at least (1 s)
 FLOOR = -80.0  # dB below the loudest spot of a picture; anything quieter is black
 DEEPEST = -60.0  # dB; how far a spot is turned down where the edited picture is black
 ALIKE = 0.8  # two edits of one picture that correlate less than this don't show the same sound
+REDRAWN = 0.02  # share of the loud spots that may come back louder
+FAINT = -30.0  # dB; an edited picture without any spot above this is all but black
+REJECTED = 3  # exit status when the tool's own check rejects the result
 MAX_SECONDS = 60.0  # per call, all spans together
 
 MODEL = "gemini-nano-banana-3"
@@ -414,6 +420,16 @@ class Picture:
 
 
 @dataclass
+class Checks:
+    """What the edits of a span give away about themselves."""
+
+    drift: list[float] = field(default_factory=list)  # of each edit: how much darker or brighter it is all over, in dB
+    louder: list[float] = field(default_factory=list)  # of each edit: the share of loud spots that came back louder
+    faint: list[bool] = field(default_factory=list)  # of each edit: is it all but black?
+    alike: list[float] = field(default_factory=list)  # of each picture: how alike its edits are
+
+
+@dataclass
 class Span:
     start: float  # s, what the user asked for
     end: float
@@ -478,13 +494,16 @@ def brightness_drift(edited, before):
     """How much darker or brighter the model drew what it left alone: the commonest change among the loud spots.
 
     A median would count the erased sound too, and undo the erasing whenever that sound is the loudest in the picture.
+    For the same reason nothing below -16 dB counts at first. Only if that leaves nothing, the model drew the whole
+    picture much darker, and the search goes on further down, unless the picture is all but black.
     """
-    for floor in (-30, -45, -60):
-        change = (edited - before)[(before > floor) & (edited > FLOOR + 3)]
-        change = change[(change > -16) & (change < 6)]
-        if change.size > 300:
-            counts, edges = np.histogram(change, bins=np.arange(-16, 6.01, 0.5))
-            return float(edges[np.convolve(counts, [1, 2, 1], "same").argmax()] + 0.25)
+    for lowest in (-16, -45) if edited.max() > FAINT else (-16,):
+        for floor in (-30, -45, -60):
+            change = (edited - before)[(before > floor) & (edited > FLOOR + 3)]
+            change = change[(change > lowest) & (change < 6)]
+            if change.size > 300:
+                counts, edges = np.histogram(change, bins=np.arange(lowest, 6.01, 0.5))
+                return float(edges[np.convolve(counts, [1, 2, 1], "same").argmax()] + 0.25)
     return 0.0
 
 
@@ -501,27 +520,28 @@ def likeness(edits):
 
 
 def gain_of(span, folder, takes):
-    """The gain for a span in dB (ROWS x frames) and which of its spots are loud.
+    """The gain for a span in dB (ROWS x frames), which of its spots are loud, and what speaks against the edits.
 
-    Also, for each edited picture, its drift and the share of loud spots that came back louder. Erasing never makes a
-    spot louder, so a high share means that the model redrew the picture. And for each picture, how alike its edits are.
+    Erasing never makes a spot louder, so a high share of louder spots means that the model redrew the picture.
     """
     gain, weight = np.zeros((ROWS, span.frames)), np.zeros(span.frames)
-    loud, drifts, louder, alike = np.zeros((ROWS, span.frames), bool), [], [], []
+    loud, checks = np.zeros((ROWS, span.frames), bool), Checks()
     fade = np.linspace(0, 1, OVERLAP + 2)[1:-1]
     for i, picture in enumerate(span.pictures):
         masks = []
         edits = [load_edited(edited_file(folder, picture, take)) for take in range(1, takes + 1)]
-        alike.append(likeness(edits))
+        checks.alike.append(likeness(edits))
         for edited in edits:
-            drifts.append(brightness_drift(edited, picture.before))
+            drift = brightness_drift(edited, picture.before)
+            checks.drift.append(drift)
+            checks.faint.append(bool(edited.max() <= FAINT < picture.before.max()))
             change = edited - picture.before
-            # Louder than what? Where a noise covers the whole picture, the commonest change is the noise's, so look at
-            # what is still bright as well. That may only have become darker, or a redrawn part would set the standard.
-            level = max(drifts[-1], min(float(np.median(change[edited > edited.max() - 25])), 0.0))
+            # Louder than what? In a picture that came back darker all over, lines drawn anew are darker, too. But allow
+            # for 6 dB at most: where a noise fills the picture, the model darkens its parts differently.
+            level = max(drift, -6.0)
             spots = picture.before > -45
-            louder.append(float((change[spots] - level > 6).mean()) if spots.any() else 0.0)
-            mask = np.where(edited <= FLOOR + 3, DEEPEST, np.clip(change - drifts[-1], DEEPEST, 0))
+            checks.louder.append(float((change[spots] - level > 6).mean()) if spots.any() else 0.0)
+            mask = np.where(edited <= FLOOR + 3, DEEPEST, np.clip(change - drift, DEEPEST, 0))
             masks.append(
                 np.where(picture.before <= FLOOR + 3, 0, mask)
             )  # what was black before is none of the model's doing
@@ -535,7 +555,31 @@ def gain_of(span, folder, takes):
         gain[:, here] += (np.mean(masks, 0) * ramp)[:, :n]
         weight[here] += ramp[:n]
         loud[:, here] |= picture.before[:, :n] > -30
-    return gain / weight, loud, drifts, louder, alike
+    return gain / weight, loud, checks
+
+
+def find_faults(span, checks, takes):
+    """What rules the result out, as messages, and the edits that are to blame for it, as (picture, take)."""
+    messages, blamed = [], []
+    for i, picture in enumerate(span.pictures):
+        start = span.t0 + picture.first * HOP / RATE
+        where = f"{start:.1f}-{start + PICTURE_SECONDS:.1f} s"
+        louder = checks.louder[i * takes : (i + 1) * takes]
+        takes_to_blame = [take for take, share in enumerate(louder, 1) if share > REDRAWN]
+        if takes_to_blame:
+            messages.append(
+                f"{where}: {100 * max(louder):.0f}% of the loud spots came back louder in an edit. Erasing can't do that: "
+                "the model redrew the picture. If it happens again, use another model."
+            )
+        elif checks.alike[i] < ALIKE:  # which of them is wrong can't be told
+            takes_to_blame = range(1, takes + 1)
+            messages.append(
+                f"{where}: the edits of this picture contradict each other, so the model made some of it up or left some "
+                "of the sound in. If it happens again: where the unwanted sound is alone and there is nothing to keep, "
+                "use --silence START:END instead of --at; elsewhere describe both sounds more exactly."
+            )
+        blamed += [(picture, take) for take in takes_to_blame]
+    return messages, blamed
 
 
 def band_limit(gain, hz):
@@ -736,7 +780,7 @@ def cmd_erase(args):
     spans = [plan_span(x24, total, *span, args, folder) for span in asked]
     get_edits(spans, folder, args)
 
-    kept, removed, notes, done = [], [], [], 0
+    kept, removed, notes, faults, blamed, done = [], [], [], [], [], 0
     for k, span in enumerate(spans):
         # Where two spans touch and one of them is silent, the other must not fade back to the original in between.
         before, after = (spans[i] if 0 <= i < len(spans) else None for i in (k - 1, k + 1))
@@ -746,7 +790,10 @@ def cmd_erase(args):
         )
         gain = None
         if not span.silent:
-            gain, loud, drifts, louder, alike = gain_of(span, folder, args.takes)
+            gain, loud, checks = gain_of(span, folder, args.takes)
+            messages, edits = find_faults(span, checks, args.takes)
+            faults += messages
+            blamed += edits
         now = np.arange(span.frames) * HOP / RATE + span.t0
         here = (now >= span.start) & (now <= span.end)
         if args.hz and not span.silent:
@@ -775,27 +822,21 @@ def cmd_erase(args):
         print(
             f"{span.start:.2f}-{span.end:.2f} s  {changed:.0f}% of the loud spots turned down; "
             f"what came out is {level:+.1f} dB next to the whole; "
-            f"brightness drift {min(drifts):+.1f} to {max(drifts):+.1f} dB"
+            f"brightness drift {min(checks.drift):+.1f} to {max(checks.drift):+.1f} dB"
         )
-        if max(louder) > 0.02:
-            notes.append(
-                f"{span.start:g} s: {100 * max(louder):.0f}% of the loud spots came back louder in one edit. Erasing can't do "
-                "that: the model redrew the picture, and the result is not to be trusted. Run again, or use another model."
-            )
         if changed < 5:
             notes.append(
                 f"{span.start:g} s: little of the loud part changed. Right for a faint or small sound. If AFTER still "
                 "shows it, describe its strokes and their place more exactly."
             )
-        if min(alike) < ALIKE:
+        if any(checks.faint):
             notes.append(
-                f"{span.start:g} s: the edits of one picture don't show the same sound, so the model made some of it up. "
-                "Look for lines in AFTER that BEFORE doesn't have. Where the unwanted sound is alone and there is "
-                "nothing to keep, use --silence START:END instead of --at."
+                f"{span.start:g} s: one edit came back all but black, so everything in that picture was turned down. "
+                "That is right only if there was nothing to keep."
             )
-        if min(drifts) < -5:
+        if min(checks.drift) < -5:
             notes.append(
-                f"{span.start:g} s: one edit came back {-min(drifts):.0f} dB darker all over, as happens when a noise "
+                f"{span.start:g} s: one edit came back {-min(checks.drift):.0f} dB darker all over, as happens when a noise "
                 "fills the picture. The correction for that can let some of the noise back in: look in AFTER for a rest "
                 "of it around the kept sound. (Only an even hiss? Then a denoiser does better, e.g. ffmpeg's afftdn.)"
             )
@@ -817,8 +858,27 @@ def cmd_erase(args):
         panels = [(title, to_db(one, before.max() or 1)) for title, one in zip(("BEFORE", "AFTER", "REMOVED"), shown)]
         save_png(check, labelled(panels, t0, t1 - t0, 420, (span.start, span.end)))
         print(check)
+    sys.stdout.flush()  # or in a log the warnings would come before the result they are about
     for note in notes:
         print("NOTE " + note, file=sys.stderr)
+    if faults:
+        for fault in faults:
+            print("REJECTED " + fault, file=sys.stderr)
+        files = [edited_file(folder, picture, take) for picture, take in blamed]
+        if args.by_hand:
+            advice = f"Edit again: {', '.join(file.name for file in files)}"
+        elif any(any(folder.glob(f"{picture.name}.rejected*")) for picture, _ in blamed):
+            advice = "The same command has been rejected before, so change it first, as said above."
+        else:
+            advice = (
+                f"Run the same command again: only the edits in question are made anew ({len(files)}); the others are "
+                f"kept in {folder}."
+            )
+        if not args.by_hand:
+            for file in files:
+                file.replace(file.with_name(re.sub(r"\.edit(\d+)\.", r".rejected\1.", file.name)))
+        print(f"Don't use {out}. {advice}", file=sys.stderr)
+        sys.exit(REJECTED)
     if not args.pictures and not args.by_hand:
         clean_up(folder, spans)
 

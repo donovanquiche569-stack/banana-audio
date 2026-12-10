@@ -1,0 +1,17 @@
+{
+  "name": "banana-audio",
+  "description": "Erase one particular sound (applause, a bell, bird calls, footsteps) from a recording and keep everything else, with Google's image model Nano Banana 3.",
+  "author": {
+    "name": "donovanquiche569-stack"
+  },
+  "homepage": "https://github.com/donovanquiche569-stack/banana-audio#readme",
+  "repository": "https://github.com/donovanquiche569-stack/banana-audio",
+  "license": "MIT",
+  "keywords": [
+    "audio",
+    "noise-removal",
+    "spectrogram",
+    "gemini",
+    "nano-banana"
+  ]
+}

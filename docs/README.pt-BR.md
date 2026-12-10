@@ -10,7 +10,7 @@ Um espectrograma mostra o som como uma imagem. Você descreve como o som indesej
 
 *Os aplausos e gritos da plateia em “We choose to go to the Moon” (Kennedy, 1962). Eles estão na gravação original; nada foi adicionado. Em cima: a gravação original. No meio: depois. Embaixo: o que foi removido. [Ouvir](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) ou [baixar](../examples/demo.mp4).*
 
-É uma skill para agentes (Claude Code e outros agentes que leem `SKILL.md`) e também uma ferramenta simples de linha de comando.
+É uma skill para agentes (Claude Code, Codex, Antigravity e outros agentes que leem `SKILL.md`) e também uma ferramenta simples de linha de comando.
 
 ## Para que serve e para que não serve
 
@@ -40,32 +40,47 @@ Também não é a ferramenta certa para tirar música ou a fala de outras pessoa
 Você precisa do [ffmpeg](https://ffmpeg.org/), do [uv](https://docs.astral.sh/uv/) (ou Python 3.10+ com numpy) e de uma [chave da API Gemini](https://aistudio.google.com/apikey) com faturamento ativado, porque os modelos de imagem do Google não têm camada gratuita. [Sem chave](#para-onde-vão-as-imagens), você mesmo pode editar as imagens.
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-Essa é a pasta de skills do Claude Code; outros agentes têm a sua. Depois é só pedir: *“Tire os aplausos de speech.wav.”* O agente olha a imagem, descreve o som, apaga e confere o resultado.
+O instalador (precisa do Node.js) pergunta para qual agente é a skill. Também dá para instalar como plugin, igualmente com uma linha:
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+Depois é só pedir: *“Tire os aplausos de speech.wav.”* O agente olha a imagem, descreve o som, apaga e confere o resultado.
 
 ## Na linha de comando
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. Onde está o som e como ele aparece?
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Apagar: um --at para cada trecho
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Você recebe `clean.wav`, `clean.removed.wav` com o som que foi retirado e uma imagem por trecho com BEFORE (antes), AFTER (depois) e REMOVED (removido). Se a voz aparecer em REMOVED, a edição levou parte dela.
 
+A ferramenta também confere a si mesma. Se o modelo redesenhou uma imagem, ou se as duas edições da mesma imagem se contradizem, ela rejeita o resultado e termina com o código de saída 3. Execute o mesmo comando de novo: só as edições duvidosas são refeitas.
+
 Onde o som indesejado está sozinho, como um aplauso longo entre duas frases, escreva `--silence START:END` em vez de `--at`. Esse trecho fica em silêncio sem passar pelo modelo: não custa nada, e o modelo não tem como desenhar ali uma voz que nunca existiu.
 
-**Tudo depende da descrição.** “Tire os pássaros” não fez nada (3,0 → 3,1 dB); já descrever a forma dos traços e a altura em que aparecem na imagem fez com que sumissem (→ 15,6 dB; nesse caso, a imagem da gravação limpa estava à mão na hora de descrever). O [SKILL.md](../SKILL.md) mostra como os sons comuns aparecem. Escreva a descrição em inglês: aqui tudo foi testado assim.
+**Tudo depende da descrição.** “Tire os pássaros” não fez nada (3,0 → 3,1 dB); já descrever a forma dos traços e a altura em que aparecem na imagem fez com que sumissem (→ 15,6 dB; nesse caso, a imagem da gravação limpa estava à mão na hora de descrever). O [SKILL.md](../skills/banana-audio/SKILL.md) mostra como os sons comuns aparecem. Escreva a descrição em inglês: aqui tudo foi testado assim.
 
 ## Para onde vão as imagens
 
@@ -81,7 +96,7 @@ Onde o som indesejado está sozinho, como um aplauso longo entre duas frases, es
 - **Custo:** cerca de 6 centavos de dólar por imagem, pelos [preços](https://ai.google.dev/gemini-api/docs/pricing) do Google de dezembro de 2026. Cada imagem é editada duas vezes e tira-se a média, então um trecho curto custa cerca de 12 centavos, e o exemplo acima, 24. Se uma execução for interrompida, as imagens prontas ficam guardadas e a próxima continua a partir delas.
 - **Privacidade:** uma imagem mostra 8,2 segundos da sua gravação, e um espectrograma pode ser convertido de volta em fala compreensível. Não envie o que você não pode compartilhar.
 - **Testado** no Linux, via Vertex AI e via um gateway. Para a API Gemini direta não havia uma chave válida à mão: o servidor do Google aceita o formato da requisição, e o resto desse caminho foi testado com um servidor simulado.
-- **Outros modelos:** no mais difícil dos três sinais sonoros (9,8 dB sem tratamento, 17 a 19 com o Nano Banana 3), uma tentativa com o Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) deu 15,0. Uma edição feita com um modelo de imagem GPT deu 4,0: ele redesenhou a imagem e danificou a voz. A ferramenta avisa quando isso acontece.
+- **Outros modelos:** no mais difícil dos três sinais sonoros (9,8 dB sem tratamento, 17 a 19 com o Nano Banana 3), uma tentativa com o Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) deu 15,0. Uma edição feita com um modelo de imagem GPT deu 4,0: ele redesenhou a imagem e danificou a voz. A ferramenta rejeita uma imagem assim.
 
 ## Como funciona
 

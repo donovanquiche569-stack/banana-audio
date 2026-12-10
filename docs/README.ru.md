@@ -10,7 +10,7 @@
 
 *Аплодисменты и крики толпы во время «We choose to go to the Moon» (Кеннеди, 1962). Они есть в оригинальной записи, ничего не подмешано. Вверху: оригинальная запись. В середине: после обработки. Внизу: то, что удалено. [Послушать](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) или [скачать](../examples/demo.mp4).*
 
-Это навык для агентов (Claude Code и других агентов, читающих `SKILL.md`) и одновременно простая утилита командной строки.
+Это навык для агентов (Claude Code, Codex, Antigravity и других агентов, читающих `SKILL.md`) и одновременно простая утилита командной строки.
 
 ## Для чего подходит, а для чего нет
 
@@ -40,32 +40,47 @@
 Нужны [ffmpeg](https://ffmpeg.org/), [uv](https://docs.astral.sh/uv/) (или Python 3.10+ с numpy) и [ключ Gemini API](https://aistudio.google.com/apikey) с подключённым биллингом: у моделей Google для изображений нет бесплатного тарифа. [Без ключа](#куда-отправляются-картинки) картинки можно править самостоятельно.
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-Это папка навыков Claude Code; у других агентов она своя. Дальше просто попросите: *«Убери аплодисменты из speech.wav»*. Агент посмотрит на картинку, опишет звук, сотрёт его и проверит результат.
+Установщик (ему нужен Node.js) спросит, для какого агента этот навык. Навык можно поставить и как плагин, тоже одной строкой:
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+Дальше просто попросите: *«Убери аплодисменты из speech.wav»*. Агент посмотрит на картинку, опишет звук, сотрёт его и проверит результат.
 
 ## В командной строке
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. Где этот звук и как он выглядит?
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Стереть: по одному --at на каждый отрезок
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Вы получите `clean.wav`, `clean.removed.wav` с удалённым звуком, а для каждого отрезка ещё и картинку с панелями BEFORE (до), AFTER (после) и REMOVED (удалено). Если в REMOVED виден голос, правка задела и его.
 
+Утилита проверяет и саму себя. Если модель перерисовала картинку или две её правки одной и той же картинки противоречат друг другу, утилита отклоняет результат и завершается с кодом 3. Запустите ту же команду ещё раз: заново делаются только сомнительные правки.
+
 Там, где слышен только лишний звук, например долгие аплодисменты между двумя фразами, пишите `--silence START:END` вместо `--at`. На этом отрезке будет тишина без участия модели: это бесплатно, и модель не сможет дорисовать там голос, которого никогда не было.
 
-**Всё зависит от описания.** «Убери птиц» не дало ничего (3,0 → 3,1 дБ), а когда были описаны форма штрихов и то, на какой высоте картинки они лежат, птицы исчезли (→ 15,6 дБ; здесь при описании перед глазами была картинка чистой записи). В [SKILL.md](../SKILL.md) описано, как выглядят распространённые звуки. Пишите описание по-английски: здесь всё проверялось именно так.
+**Всё зависит от описания.** «Убери птиц» не дало ничего (3,0 → 3,1 дБ), а когда были описаны форма штрихов и то, на какой высоте картинки они лежат, птицы исчезли (→ 15,6 дБ; здесь при описании перед глазами была картинка чистой записи). В [SKILL.md](../skills/banana-audio/SKILL.md) описано, как выглядят распространённые звуки. Пишите описание по-английски: здесь всё проверялось именно так.
 
 ## Куда отправляются картинки
 
@@ -81,7 +96,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wa
 - **Стоимость:** около 6 центов США за картинку по [ценам](https://ai.google.dev/gemini-api/docs/pricing) Google на декабрь 2026 года. Каждая картинка правится дважды, и результат усредняется, так что один короткий отрезок обходится примерно в 12 центов, а пример выше — в 24. Если запуск прервётся, готовые картинки сохранятся, и следующий запуск продолжит с этого места.
 - **Конфиденциальность:** на картинке 8,2 секунды вашей записи, а спектрограмму можно превратить обратно в разборчивую речь. Не отправляйте то, чем нельзя делиться.
 - **Проверено** в Linux, через Vertex AI и через шлюз. Рабочего ключа для обычного Gemini API под рукой не было: сервер Google принимает формат запроса, остальная часть этого пути проверена на сервере-заглушке.
-- **Другие модели:** на самом трудном из трёх перезвонов (9,8 дБ без обработки, от 17 до 19 с Nano Banana 3) одна попытка с Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) дала 15,0. Правка, сделанная GPT-моделью для изображений, дала 4,0: она перерисовала картинку и испортила голос. Если такое случается, утилита предупреждает.
+- **Другие модели:** на самом трудном из трёх перезвонов (9,8 дБ без обработки, от 17 до 19 с Nano Banana 3) одна попытка с Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) дала 15,0. Правка, сделанная GPT-моделью для изображений, дала 4,0: она перерисовала картинку и испортила голос. Такую картинку утилита отклоняет.
 
 ## Как это работает
 

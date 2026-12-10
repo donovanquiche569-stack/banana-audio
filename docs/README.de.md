@@ -10,7 +10,7 @@ Ein Spektrogramm zeigt Ton als Bild. Du beschreibst, wie das störende Geräusch
 
 *Applaus und Jubel bei „We choose to go to the Moon“ (Kennedy, 1962). Beides gehört zur Originalaufnahme, nichts wurde hineingemischt. Oben: die Originalaufnahme. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
 
-Es ist ein Agent-Skill (für Claude Code und andere Agenten, die `SKILL.md` lesen) und zugleich ein einfaches Kommandozeilenwerkzeug.
+Es ist ein Agent-Skill (für Claude Code, Codex, Antigravity und andere Agenten, die `SKILL.md` lesen) und zugleich ein einfaches Kommandozeilenwerkzeug.
 
 ## Wofür es taugt und wofür nicht
 
@@ -40,32 +40,47 @@ Es ist auch das falsche Werkzeug, um Musik oder andere Stimmen unter der Stimme 
 Du brauchst [ffmpeg](https://ffmpeg.org/), [uv](https://docs.astral.sh/uv/) (oder Python 3.10+ mit numpy) und einen [Gemini-API-Schlüssel](https://aistudio.google.com/apikey) mit aktivierter Abrechnung, denn Googles Bildmodelle haben kein kostenloses Kontingent. [Ohne Schlüssel](#wohin-die-bilder-gehen) kannst du die Bilder selbst bearbeiten.
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-Das ist der Skill-Ordner von Claude Code; andere Agenten haben ihren eigenen. Dann sag einfach: *„Entferne den Applaus aus speech.wav.“* Der Agent sieht sich das Bild an, beschreibt das Geräusch, löscht es und prüft das Ergebnis.
+Das Installationsprogramm (es braucht Node.js) fragt, für welchen Agenten der Skill ist. Ebenfalls mit einer Zeile lässt er sich als Plugin installieren:
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+Dann sag einfach: *„Entferne den Applaus aus speech.wav.“* Der Agent sieht sich das Bild an, beschreibt das Geräusch, löscht es und prüft das Ergebnis.
 
 ## Auf der Kommandozeile
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. Wo ist das Geräusch, und wie sieht es aus?
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Löschen: ein --at für jede Stelle
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Du bekommst `clean.wav`, `clean.removed.wav` mit dem entfernten Geräusch und für jede Stelle ein Bild mit BEFORE (vorher), AFTER (nachher) und REMOVED (entfernt). Taucht in REMOVED die Stimme auf, hat die Bearbeitung etwas von ihr mitgenommen.
 
+Das Werkzeug prüft sich auch selbst. Hat das Modell ein Bild neu gezeichnet oder widersprechen sich die zwei Bearbeitungen desselben Bildes, verwirft es das Ergebnis und endet mit dem Exit-Status 3. Führ denselben Befehl noch einmal aus: Nur die zweifelhaften Bearbeitungen werden neu gemacht.
+
 Wo das störende Geräusch allein zu hören ist, etwa bei langem Applaus zwischen zwei Sätzen, schreib `--silence START:END` statt `--at`. Dieser Abschnitt wird ohne das Modell stumm geschaltet: Das kostet nichts, und das Modell kann dort keine Stimme hineinzeichnen, die es nie gab.
 
-**Alles hängt an der Beschreibung.** „Entferne die Vögel“ bewirkte nichts (3,0 → 3,1 dB); erst als ihre Striche und deren Höhe beschrieben waren, verschwanden sie (→ 15,6 dB; hier lag beim Beschreiben das Bild der sauberen Aufnahme vor). In [SKILL.md](../SKILL.md) steht, wie häufige Geräusche aussehen. Schreib die Beschreibung auf Englisch: So wurde hier alles getestet.
+**Alles hängt an der Beschreibung.** „Entferne die Vögel“ bewirkte nichts (3,0 → 3,1 dB); erst als ihre Striche und deren Höhe beschrieben waren, verschwanden sie (→ 15,6 dB; hier lag beim Beschreiben das Bild der sauberen Aufnahme vor). In [SKILL.md](../skills/banana-audio/SKILL.md) steht, wie häufige Geräusche aussehen. Schreib die Beschreibung auf Englisch: So wurde hier alles getestet.
 
 ## Wohin die Bilder gehen
 
@@ -81,7 +96,7 @@ Wo das störende Geräusch allein zu hören ist, etwa bei langem Applaus zwische
 - **Kosten:** etwa 6 US-Cent pro Bild bei Googles [Preisen](https://ai.google.dev/gemini-api/docs/pricing) vom Dezember 2026. Jedes Bild wird zweimal bearbeitet und gemittelt, eine kurze Stelle kostet also etwa 12 Cent, das Beispiel oben 24. Bricht ein Lauf ab, bleiben die fertigen Bilder erhalten, und der nächste macht dort weiter.
 - **Datenschutz:** Ein Bild zeigt 8,2 Sekunden deiner Aufnahme, und ein Spektrogramm lässt sich in verständliche Sprache zurückverwandeln. Schick nichts, was du nicht weitergeben darfst.
 - **Getestet** unter Linux, über Vertex AI und über ein Gateway. Für die direkte Gemini-API war kein gültiger Schlüssel zur Hand: Googles Server akzeptiert das Format der Anfrage, der Rest dieses Wegs wurde mit einem Mock-Server getestet.
-- **Andere Modelle:** Beim schwierigsten der drei Signaltöne (unbearbeitet 9,8 dB, 17 bis 19 mit Nano Banana 3) ergab ein Versuch mit Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) 15,0. Eine Bearbeitung mit einem GPT-Bildmodell ergab 4,0: Es zeichnete das Bild neu und beschädigte die Stimme. Das Werkzeug warnt, wenn das passiert.
+- **Andere Modelle:** Beim schwierigsten der drei Signaltöne (unbearbeitet 9,8 dB, 17 bis 19 mit Nano Banana 3) ergab ein Versuch mit Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) 15,0. Eine Bearbeitung mit einem GPT-Bildmodell ergab 4,0: Es zeichnete das Bild neu und beschädigte die Stimme. Ein solches Bild verwirft das Werkzeug.
 
 ## So funktioniert es
 

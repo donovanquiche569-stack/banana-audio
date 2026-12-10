@@ -10,7 +10,7 @@ A spectrogram shows sound as a picture. You say what the unwanted sound looks li
 
 *The applause and cheering in Kennedy's "We choose to go to the Moon" (1962). They are in the original recording; nothing was mixed in. Top: as recorded. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) or [download it](examples/demo.mp4).*
 
-It is an agent skill (for Claude Code and other agents that read `SKILL.md`) and a plain command-line tool.
+It is an agent skill (for Claude Code, Codex, Antigravity and other agents that read `SKILL.md`) and a plain command-line tool.
 
 ## What it is good for
 
@@ -40,32 +40,47 @@ It is also the wrong tool for music or other people's talk under a voice (use a 
 You need [ffmpeg](https://ffmpeg.org/), [uv](https://docs.astral.sh/uv/) (or Python 3.10+ with numpy) and a [Gemini API key](https://aistudio.google.com/apikey) with billing, because Google's image models have no free tier. [Without a key](#where-the-pictures-go) you can edit the pictures yourself.
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-That is the place for Claude Code; other agents have their own skills folder. Then ask for it: *"Take the applause out of speech.wav."* The agent looks at the picture, describes the sound, erases it and checks the result.
+The installer (it needs Node.js) asks which agent the skill is for. Or install it as a plugin, with one line as well:
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+Then ask for it: *"Take the applause out of speech.wav."* The agent looks at the picture, describes the sound, erases it and checks the result.
 
 ## On the command line
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. Where is the sound, and what does it look like?
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Erase it: one --at for each place
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and one picture per place with BEFORE, AFTER and REMOVED. If voice shows up in REMOVED, the edit took some of it.
 
+The tool also checks itself. If the model redrew a picture, or if its two edits of one picture contradict each other, it rejects the result and ends with exit status 3. Run the same command again: only the doubtful edits are made anew.
+
 Where the unwanted sound is alone, such as long applause between two sentences, write `--silence START:END` instead of `--at`. That stretch goes silent without the model, which costs nothing, and the model can't fill it with a voice that was never there.
 
-**The description decides everything.** "Remove the birds" did nothing (3.0 → 3.1 dB); describing their strokes and their height took them out (→ 15.6 dB; here the clean recording's picture was at hand for the description). [SKILL.md](SKILL.md) lists what common sounds look like. Write the description in English: everything here was tested that way.
+**The description decides everything.** "Remove the birds" did nothing (3.0 → 3.1 dB); describing their strokes and their height took them out (→ 15.6 dB; here the clean recording's picture was at hand for the description). [SKILL.md](skills/banana-audio/SKILL.md) lists what common sounds look like. Write the description in English: everything here was tested that way.
 
 ## Where the pictures go
 
@@ -81,7 +96,7 @@ Where the unwanted sound is alone, such as long applause between two sentences, 
 - **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents, and the example above 24. If a run breaks off, its finished pictures are kept and the next run goes on from them.
 - **Privacy:** a picture shows 8.2 seconds of your recording, and a spectrogram can be turned back into understandable speech. Don't send what you may not share.
 - **Tested** on Linux, through Vertex AI and through a gateway. For the plain Gemini API no valid key was at hand: Google's server accepts the request's format, and the rest of that route has been run against a stand-in server.
-- **Other models:** on the hardest of the three chimes (9.8 dB untouched, 17 to 19 with Nano Banana 3), one try with Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) gave 15.0. An edit made with a GPT image model gave 4.0: it redrew the picture and damaged the voice. The tool warns when that happens.
+- **Other models:** on the hardest of the three chimes (9.8 dB untouched, 17 to 19 with Nano Banana 3), one try with Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) gave 15.0. An edit made with a GPT image model gave 4.0: it redrew the picture and damaged the voice. The tool rejects such a picture.
 
 ## How it works
 

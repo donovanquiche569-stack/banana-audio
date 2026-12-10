@@ -10,7 +10,7 @@
 
 *甘迺迪 1962 年「We choose to go to the Moon」現場的掌聲和歡呼。它們本來就在原始錄音裡，不是混進去的。上：原錄音。中：處理後。下：被拿掉的聲音。[點這裡播放](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4)，或[直接下載](../examples/demo.mp4)。*
 
-它是一個 agent 技能（Claude Code，以及其他能讀 `SKILL.md` 的 agent 都能用），也可以直接當命令列工具使用。
+它是一個 agent 技能（Claude Code、Codex、Antigravity，以及其他能讀 `SKILL.md` 的 agent 都能用），也可以直接當命令列工具使用。
 
 ## 適合什麼，不適合什麼
 
@@ -40,32 +40,47 @@
 需要 [ffmpeg](https://ffmpeg.org/)、[uv](https://docs.astral.sh/uv/)（或裝了 numpy 的 Python 3.10 以上），以及一個已啟用計費的 [Gemini API key](https://aistudio.google.com/apikey)，因為 Google 的圖像模型沒有免費額度。沒有 key 也能用，[圖片自己手動改](#圖片傳到哪裡)就行。
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-這是 Claude Code 的技能目錄；用別的 agent，就放到它自己的技能目錄裡。裝好後直接說：「把 speech.wav 裡的掌聲去掉」。agent 會自己看圖、描述、擦除，再檢查結果。
+安裝程式（需要 Node.js）會問你要裝給哪個 agent。也可以當外掛裝，同樣只要一行：
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+裝好後直接說：「把 speech.wav 裡的掌聲去掉」。agent 會自己看圖、描述、擦除，再檢查結果。
 
 ## 命令列用法
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. 聲音在哪裡，長什麼樣子？
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. 擦掉它，每一處寫一個 --at
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 會得到 `clean.wav`、裝著被拿掉的聲音的 `clean.removed.wav`，以及每一處一張檢查圖，分 BEFORE（處理前）、AFTER（處理後）、REMOVED（被拿掉的）三格。REMOVED 裡如果看得到人聲的痕跡，表示人聲也被擦掉了一部分。
 
+工具也會自我檢查。如果模型把圖重畫了一遍，或者同一張圖的兩次編輯對不上，它會判定這次結果不合格，並以結束代碼 3 結束。把同一條命令再跑一遍就行，只會重做有問題的那幾張。
+
 如果某一段只有要去掉的聲音，比如兩句話之間長時間的掌聲，就把那裡的 `--at` 換成 `--silence START:END`。這一段會直接靜音，不經過模型，也不花錢；交給模型的話，它可能會在那裡畫出原本不存在的人聲。
 
-**成敗全看描述。** 只說「去掉鳥叫」完全沒用（3.0 → 3.1 dB）；說清楚鳥叫在圖上的筆畫和高度，就擦掉了（→ 15.6 dB，這次寫描述時手邊有乾淨錄音的圖）。常見聲音長什麼樣子，[SKILL.md](../SKILL.md) 裡有一張表。描述請用英文寫，這裡的測試都是用英文做的。
+**成敗全看描述。** 只說「去掉鳥叫」完全沒用（3.0 → 3.1 dB）；說清楚鳥叫在圖上的筆畫和高度，就擦掉了（→ 15.6 dB，這次寫描述時手邊有乾淨錄音的圖）。常見聲音長什麼樣子，[SKILL.md](../skills/banana-audio/SKILL.md) 裡有一張表。描述請用英文寫，這裡的測試都是用英文做的。
 
 ## 圖片傳到哪裡
 
@@ -81,7 +96,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wa
 - **費用：** 按 Google 2026 年 12 月的[價格](https://ai.google.dev/gemini-api/docs/pricing)，每改一張圖約 6 美分。每張圖改兩遍取平均，所以一處短聲音約 12 美分，上面的例子 24 美分。中途斷了，已改好的圖會留著，重新執行時接著用。
 - **隱私：** 每張圖包含 8.2 秒錄音，而頻譜圖可以還原成聽得懂的話。不能外流的錄音不要上傳。
 - **測過的環境：** Linux，透過 Vertex AI 和一個 gateway。直接使用 Gemini API 的方式，手邊沒有可用的 key：Google 的伺服器接受這個請求格式，其餘環節用模擬伺服器測過。
-- **換別的模型：** 在三次提示音裡最難的那處（不處理 9.8 dB，Nano Banana 3 為 17 到 19），Nano Banana 2.1（`--model gemini-nano-banana-2.1`）試了一次，得 15.0。用 GPT 圖像模型改的圖只有 4.0：它把圖重畫了一遍，傷了人聲。遇到這種情況工具會警告。
+- **換別的模型：** 在三次提示音裡最難的那處（不處理 9.8 dB，Nano Banana 3 為 17 到 19），Nano Banana 2.1（`--model gemini-nano-banana-2.1`）試了一次，得 15.0。用 GPT 圖像模型改的圖只有 4.0：它把圖重畫了一遍，傷了人聲。這樣的圖，工具會判定不合格。
 
 ## 原理
 

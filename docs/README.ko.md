@@ -10,7 +10,7 @@
 
 *케네디의 "We choose to go to the Moon"(1962)에 담긴 박수와 환호입니다. 원래 녹음에 있던 소리이며, 따로 섞은 것이 아닙니다. 위: 원래 녹음. 가운데: 처리 후. 아래: 제거된 소리. [소리와 함께 재생](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) 또는 [다운로드](../examples/demo.mp4).*
 
-Claude Code를 비롯해 `SKILL.md`를 읽는 에이전트용 스킬이며, 명령줄 도구로도 쓸 수 있습니다.
+Claude Code, Codex, Antigravity를 비롯해 `SKILL.md`를 읽는 에이전트용 스킬이며, 명령줄 도구로도 쓸 수 있습니다.
 
 ## 잘하는 것과 못하는 것
 
@@ -40,32 +40,47 @@ Claude Code를 비롯해 `SKILL.md`를 읽는 에이전트용 스킬이며, 명�
 [ffmpeg](https://ffmpeg.org/), [uv](https://docs.astral.sh/uv/)(또는 numpy가 설치된 Python 3.10 이상), 그리고 결제가 설정된 [Gemini API 키](https://aistudio.google.com/apikey)가 필요합니다. 구글의 이미지 모델에는 무료 등급이 없습니다. 키가 없으면 [그림을 직접 편집](#그림을-보내는-곳)할 수 있습니다.
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-이곳은 Claude Code의 스킬 폴더입니다. 다른 에이전트에는 각자의 스킬 폴더가 있습니다. 그런 다음 "speech.wav에서 박수 소리를 지워 줘"라고 말하면 됩니다. 에이전트가 그림을 보고, 소리를 묘사하고, 지운 뒤 결과를 확인합니다.
+설치 프로그램(Node.js 필요)이 어느 에이전트에 설치할지 묻습니다. 플러그인으로 설치할 수도 있으며, 이것도 한 줄이면 됩니다.
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+그런 다음 "speech.wav에서 박수 소리를 지워 줘"라고 말하면 됩니다. 에이전트가 그림을 보고, 소리를 묘사하고, 지운 뒤 결과를 확인합니다.
 
 ## 명령줄에서 쓰기
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. 소리는 어디에 있고, 어떻게 보이는가?
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. 지우기: 구간마다 --at 하나
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 `clean.wav`와 제거된 소리가 담긴 `clean.removed.wav`, 그리고 구간마다 BEFORE(처리 전), AFTER(처리 후), REMOVED(제거된 소리)를 보여 주는 그림 한 장이 만들어집니다. REMOVED에 목소리가 보이면 목소리도 일부 깎인 것입니다.
 
+도구는 스스로 결과를 점검하기도 합니다. 모델이 그림을 새로 그렸거나 같은 그림을 두 번 편집한 결과가 서로 어긋나면, 결과를 불합격 처리하고 종료 상태 3으로 끝납니다. 같은 명령을 다시 실행하면 의심스러운 편집만 새로 합니다.
+
 지우려는 소리만 있는 구간(두 문장 사이의 긴 박수 등)에는 `--at` 대신 `--silence START:END`를 쓰세요. 그 구간은 모델 없이 무음이 되고 비용도 들지 않습니다. 모델에 맡기면 아무도 내지 않은 목소리를 그려 넣을 수 있습니다.
 
-**모든 것은 묘사에 달려 있습니다.** "새소리를 지워 줘"로는 아무 변화가 없었지만(3.0 → 3.1 dB), 새소리의 획 모양과 높이를 묘사하자 지워졌습니다(→ 15.6 dB, 이때는 깨끗한 녹음의 그림을 보면서 묘사했습니다). 흔한 소리가 어떻게 보이는지는 [SKILL.md](../SKILL.md)에 정리되어 있습니다. 묘사는 영어로 쓰세요. 여기 있는 시험은 모두 영어로 했습니다.
+**모든 것은 묘사에 달려 있습니다.** "새소리를 지워 줘"로는 아무 변화가 없었지만(3.0 → 3.1 dB), 새소리의 획 모양과 높이를 묘사하자 지워졌습니다(→ 15.6 dB, 이때는 깨끗한 녹음의 그림을 보면서 묘사했습니다). 흔한 소리가 어떻게 보이는지는 [SKILL.md](../skills/banana-audio/SKILL.md)에 정리되어 있습니다. 묘사는 영어로 쓰세요. 여기 있는 시험은 모두 영어로 했습니다.
 
 ## 그림을 보내는 곳
 
@@ -81,7 +96,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wa
 - **비용:** 2026년 12월 구글 [가격](https://ai.google.dev/gemini-api/docs/pricing) 기준으로 그림 한 장 편집에 약 6센트(미국 달러)입니다. 한 장을 두 번 편집해 평균하므로 짧은 구간 하나에 약 12센트, 위의 예는 24센트입니다. 중간에 끊겨도 끝난 그림은 남아 있고, 다음 실행이 거기서 이어집니다.
 - **개인정보:** 그림 한 장에는 녹음 8.2초가 담기며, 스펙트로그램은 알아들을 수 있는 말로 되돌릴 수 있습니다. 공유하면 안 되는 녹음은 보내지 마세요.
 - **시험한 환경:** Linux에서 Vertex AI와 게이트웨이를 통해 시험했습니다. 일반 Gemini API는 쓸 수 있는 키가 없어, 구글 서버가 요청 형식을 받아들이는 것까지 확인했고 나머지는 모의 서버로 시험했습니다.
-- **다른 모델:** 세 번의 차임 소리 중 가장 어려운 곳(처리 안 함 9.8 dB, Nano Banana 3는 17에서 19)에서 Nano Banana 2.1(`--model gemini-nano-banana-2.1`)은 한 번 시도해 15.0이 나왔습니다. GPT 이미지 모델로 편집한 결과는 4.0이었습니다. 그림을 새로 그려 목소리를 손상시켰기 때문입니다. 이런 일이 생기면 도구가 경고합니다.
+- **다른 모델:** 세 번의 차임 소리 중 가장 어려운 곳(처리 안 함 9.8 dB, Nano Banana 3는 17에서 19)에서 Nano Banana 2.1(`--model gemini-nano-banana-2.1`)은 한 번 시도해 15.0이 나왔습니다. GPT 이미지 모델로 편집한 결과는 4.0이었습니다. 그림을 새로 그려 목소리를 손상시켰기 때문입니다. 도구는 이런 그림을 불합격 처리합니다.
 
 ## 작동 방식
 

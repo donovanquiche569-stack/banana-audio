@@ -23,7 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-spec = importlib.util.spec_from_file_location("banana_audio", Path(__file__).parents[1] / "scripts/banana_audio.py")
+SCRIPT = Path(__file__).parents[1] / "skills/banana-audio/scripts/banana_audio.py"
+spec = importlib.util.spec_from_file_location("banana_audio", SCRIPT)
 tool = sys.modules["banana_audio"] = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
 
@@ -51,8 +52,11 @@ def recording(rate, channels, seconds=20):
     return (x + 0.1 * noise / noise.std() * on * np.where(np.arange(channels) % 2, -1, 1)).astype(np.float32)
 
 
-def paint(png, t0, louder=False):
-    """Do the model's work on one picture that starts at t0; the answer is a JPEG, as Google's is."""
+def paint(png, t0, louder=False, darker=0):
+    """Do the model's work on one picture that starts at t0; the answer is a JPEG, as Google's is.
+
+    With `louder` it draws a line of its own, with `darker` the whole picture comes back so many dB darker.
+    """
     raw = tool.run(tool.FFMPEG + ["-i", "-", "-pix_fmt", "gray", "-f", "rawvideo", "-"], png)
     image = np.frombuffer(raw, np.uint8).reshape(2 * tool.ROWS, 2 * tool.COLS).copy()
     x = lambda s: int(np.clip((s - t0) / tool.PICTURE_SECONDS, 0, 1) * image.shape[1])
@@ -63,6 +67,7 @@ def paint(png, t0, louder=False):
         image[y(5100) : y(2900), x(a - 0.05) : x(b + 0.05)] = 0
     if louder:
         image[y(700) : y(300)] = 255
+    image = np.clip(image - darker * 255 / -tool.FLOOR, 0, 255).astype(np.uint8)
     return tool.run(
         tool.FFMPEG
         + [
@@ -269,9 +274,24 @@ def test_api(folder):
     assert "secret-key" not in printed
     print(f"  stand-in server: {check_result(source, out, places)}; busy, refused and resumed calls behave")
 
-    StandIn.plan = ["redraw"] * 4
+    StandIn.plan, StandIn.seen[:] = ["ok", "redraw", "ok", "ok"], []
     printed, stopped = call(*args)
-    assert stopped is None and "redrew the picture" in printed, "a redrawn picture must be reported"
+    assert stopped == str(tool.REJECTED) and "redrew the picture" in printed, "a redrawn picture must be rejected"
+    assert "Don't use" in printed and out.exists() and out.with_suffix(".check-3.8s.png").exists()
+    names = [p.name for p in pictures.iterdir()]
+    assert sum(".edit" in name for name in names) == 3 and sum(".rejected2." in name for name in names) == 1, names
+    assert "Run the same command again" in printed
+    StandIn.plan, StandIn.seen[:] = ["redraw"], []
+    printed, stopped = call(*args)
+    assert stopped == str(tool.REJECTED) and len(StandIn.seen) == 1, "only the rejected edit may be made anew"
+    assert "rejected before" in printed and "same command again" not in printed, "nobody should try for ever"
+    StandIn.seen.clear()
+    printed, stopped = call(*args)
+    assert stopped is None and len(StandIn.seen) == 1 and "REJECTED" not in printed, stopped
+    assert not pictures.exists()
+    print(
+        f"  a redrawn picture is rejected; the same call again makes only that one anew: {check_result(source, out, places)}"
+    )
     server.shutdown()
 
     google, vertex = (
@@ -299,11 +319,42 @@ def test_noise_everywhere(folder):
     for name, after, redrawn in (("edit", edit, False), ("redraw", np.where(new, -10, edit), True)):
         tool.save_png(folder / f"{name}.edit1.png", np.repeat(np.repeat(tool.to_grey(after), 2, 0), 2, 1))
         span = tool.Span(0.0, 8.0, 0.0, tool.COLS, "", [tool.Picture(0, before, name)])
-        gain, _, drifts, louder, _ = tool.gain_of(span, folder, 1)
-        assert drifts[0] < -10, "here the commonest change is the crowd's"
+        gain, _, checks = tool.gain_of(span, folder, 1)
+        assert checks.drift[0] < -10, "here the commonest change is the crowd's"
         assert gain[voice].mean() > -1, "the voice must not be turned down"
-        assert (louder[0] > 0.02) == redrawn, (name, louder)
+        assert bool(tool.find_faults(span, checks, 1)[1]) == redrawn, (name, checks)
     print("  noise over the whole picture: an edit passes, lines drawn anew are reported")
+
+
+def test_dark_edit(folder):
+    """The model may draw the whole picture much darker. That must not turn the wanted sound down unnoticed."""
+    rate = 48000
+    source, out = folder / "dark.wav", folder / "dark_clean.wav"
+    tool.write_wav(source, [recording(rate, 1)], rate)
+    args = ["erase", source, "-o", out, "--at", "3:6", "--what", "x", "--by-hand"]
+    call(*args)
+    picture = next(out.with_suffix(".pictures").glob("*.png"))
+    edit = picture.with_name(picture.name[:-4] + ".edit1.jpg")
+    for darker in (10, 25):
+        edit.write_bytes(paint(picture.read_bytes(), float(picture.name.split("s-")[0]), darker=darker))
+        printed, stopped = call(*args)
+        assert stopped is None, (darker, printed)
+        before, after = (tool.decode(path, rate, 1).astype(float) for path in (source, out))
+        rest = slice(int(5.2 * rate), int(5.8 * rate))  # within the span, next to the burst
+        tone = level(band(after[rest], rate, 400, 600)) - level(band(before[rest], rate, 400, 600))
+        assert abs(tone) < 1.5, f"{darker} dB darker: the tone that has to stay changed by {tone:.1f} dB"
+        burst = slice(int(4.1 * rate), int(4.9 * rate))
+        drop = level(band(after[burst], rate, 3200, 4800)) - level(band(before[burst], rate, 3200, 4800))
+        assert drop < -30, f"{darker} dB darker: the burst only dropped by {drop:.1f} dB"
+        assert "darker all over" in printed, "it has to be reported"
+    for darker in (40, 100):  # now nothing can be told from it any more
+        edit.write_bytes(paint(picture.read_bytes(), float(picture.name.split("s-")[0]), darker=darker))
+        printed, stopped = call(*args)
+        assert stopped is None and "all but black" in printed, (darker, printed)
+    faint = np.full((tool.ROWS, tool.COLS), tool.FLOOR)
+    faint[10:60] = -45  # the rest of a noise that was erased; it must not be turned up again
+    assert tool.brightness_drift(faint, np.where(faint > tool.FLOOR, -5.0, tool.FLOOR)) == 0
+    print("  an edit that is 10 or 25 dB darker all over is corrected, one that is all but black is reported")
 
 
 def test_silence(folder):
@@ -363,7 +414,17 @@ def test_made_up(folder):
     assert tool.likeness([edits[0], same]) > tool.ALIKE > 0.5 > tool.likeness(edits)
     assert tool.likeness([edits[0], black]) < tool.ALIKE, "a sound that only one edit shows"
     assert tool.likeness([black, black]) == tool.likeness([edits[0]]) == 1
-    print("  edits that contradict each other are noticed")
+
+    pictures = [tool.Picture(0, np.full_like(same, -20.0), "fine"), tool.Picture(674, np.full_like(same, -20.0), "odd")]
+    for picture, pair in zip(pictures, ([edits[0], same], edits)):
+        for take, edit in enumerate(pair, 1):
+            image = np.repeat(np.repeat(tool.to_grey(edit), 2, 0), 2, 1)
+            tool.save_png(folder / f"{picture.name}.edit{take}.png", image)
+    span = tool.Span(0.0, 15.0, 0.0, 674 + tool.COLS, "", pictures)
+    messages, blamed = tool.find_faults(span, tool.gain_of(span, folder, 2)[2], 2)
+    assert len(messages) == 1 and "contradict" in messages[0], messages
+    assert [(picture.name, take) for picture, take in blamed] == [("odd", 1), ("odd", 2)], blamed
+    print("  edits that contradict each other are rejected, those of the picture next to them are not")
 
 
 def test_refusals(folder):
@@ -397,7 +458,16 @@ def test_refusals(folder):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as name:
-        for test in (test_by_hand, test_api, test_silence, test_made_up, test_noise_everywhere, test_refusals):
+        tests = [
+            test_by_hand,
+            test_api,
+            test_dark_edit,
+            test_silence,
+            test_made_up,
+            test_noise_everywhere,
+            test_refusals,
+        ]
+        for test in tests:
             print(test.__name__)
             test(Path(name))
     print("all good")

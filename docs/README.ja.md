@@ -10,7 +10,7 @@
 
 *ケネディの「We choose to go to the Moon」（1962 年）に入っている拍手と歓声です。元の録音にある音で、後から重ねたものではありません。上：元の録音。中：処理後。下：取り除かれた音。[音声付きで再生](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4)、または[ダウンロード](../examples/demo.mp4)。*
 
-エージェント用のスキル（Claude Code など、`SKILL.md` を読むエージェント向け）で、単体のコマンドラインツールとしても使えます。
+エージェント用のスキル（Claude Code、Codex、Antigravity など、`SKILL.md` を読むエージェント向け）で、単体のコマンドラインツールとしても使えます。
 
 ## 得意なこと、苦手なこと
 
@@ -40,32 +40,47 @@
 [ffmpeg](https://ffmpeg.org/)、[uv](https://docs.astral.sh/uv/)（または numpy の入った Python 3.10 以上）、そして課金を有効にした [Gemini API キー](https://aistudio.google.com/apikey)が必要です。Google の画像モデルには無料枠がありません。キーがなくても、[画像を自分で編集する](#画像の送り先)方法で使えます。
 
 ```bash
-git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+npx skills add donovanquiche569-stack/banana-audio
 export GEMINI_API_KEY=...
 ```
 
-これは Claude Code のスキル用フォルダです。他のエージェントには、それぞれのスキル用フォルダがあります。あとは「speech.wav から拍手を消して」と頼むだけです。エージェントが絵を見て、音を描写し、消して、結果を確認します。
+インストーラー（Node.js が必要）が、どのエージェント用に入れるかを尋ねます。プラグインとして入れることもでき、こちらも 1 行で済みます。
+
+```bash
+# Claude Code
+claude plugin install banana-audio --marketplace donovanquiche569-stack/banana-audio
+# Codex
+codex plugin marketplace add donovanquiche569-stack/banana-audio && codex plugin add banana-audio@banana-audio
+# Antigravity
+agy plugin install https://github.com/donovanquiche569-stack/banana-audio
+```
+
+あとは「speech.wav から拍手を消して」と頼むだけです。エージェントが絵を見て、音を描写し、消して、結果を確認します。
 
 ## コマンドラインで使う
 
 ```bash
-cd ~/.claude/skills/banana-audio
+git clone https://github.com/donovanquiche569-stack/banana-audio
+cd banana-audio
+A=skills/banana-audio/scripts/banana_audio.py
 
 # 1. 音はどこにあり、どう見えるか
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
-uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
+uv run $A look examples/speech_with_crowd.flac
+uv run $A look examples/speech_with_crowd.flac --at 3:8
 
 # 2. 消す（箇所ごとに --at を 1 つ）
-uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+uv run $A erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
   --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
   --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 `clean.wav`、取り除いた音の入った `clean.removed.wav`、そして箇所ごとに BEFORE（処理前）、AFTER（処理後）、REMOVED（取り除いた音）を並べた画像ができます。REMOVED に声が写っていたら、声の一部も削られています。
 
+ツールは自分の結果も点検します。モデルが絵を描き直していたり、同じ絵の 2 回の編集が食い違っていたりすると、その結果を不合格とし、終了ステータス 3 で終わります。同じコマンドをもう一度実行すると、疑わしい編集だけがやり直されます。
+
 消したい音だけが鳴っている区間（文と文の間の長い拍手など）には、`--at` の代わりに `--silence START:END` を使います。その区間はモデルを使わずに無音になり、費用もかかりません。モデルに任せると、そこにはなかった話し声を描いてしまうことがあります。
 
-**すべては描写しだいです。**「鳥の声を消して」だけでは何も変わりませんでしたが（3.0 → 3.1 dB）、鳴き声の線の形と高さを描写すると消えました（→ 15.6 dB。このときは、きれいな録音の絵が手元にあり、それを見ながら描写しました）。よくある音の見え方は [SKILL.md](../SKILL.md) にまとめてあります。描写は英語で書いてください。ここでのテストはすべて英語で行いました。
+**すべては描写しだいです。**「鳥の声を消して」だけでは何も変わりませんでしたが（3.0 → 3.1 dB）、鳴き声の線の形と高さを描写すると消えました（→ 15.6 dB。このときは、きれいな録音の絵が手元にあり、それを見ながら描写しました）。よくある音の見え方は [SKILL.md](../skills/banana-audio/SKILL.md) にまとめてあります。描写は英語で書いてください。ここでのテストはすべて英語で行いました。
 
 ## 画像の送り先
 
@@ -81,7 +96,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wa
 - **費用：** 2026 年 12 月の Google の[料金](https://ai.google.dev/gemini-api/docs/pricing)で、画像 1 枚の編集につき約 6 米セントです。1 枚を 2 回編集して平均するので、短い箇所 1 つで約 12 セント、上の例では 24 セントになります。途中で止まっても、編集が済んだ画像は残り、次の実行はそこから続きます。
 - **プライバシー：** 1 枚の画像には録音 8.2 秒分が写り、スペクトログラムは聞き取れる言葉に戻せます。外に出せない録音は送らないでください。
 - **動作確認：** Linux で、Vertex AI とゲートウェイを通して確認しました。通常の Gemini API については有効なキーが手元になく、Google のサーバーがリクエストの形式を受け付けることまで確認し、残りは模擬サーバーで試しました。
-- **他のモデル：** 3 回のチャイムのうち最も難しい箇所（未処理 9.8 dB、Nano Banana 3 で 17 から 19）で、Nano Banana 2.1（`--model gemini-nano-banana-2.1`）を 1 回試したところ 15.0 でした。GPT の画像モデルで編集すると 4.0 でした。絵を描き直してしまい、声の音質を損なったためです。そうなったときはツールが警告します。
+- **他のモデル：** 3 回のチャイムのうち最も難しい箇所（未処理 9.8 dB、Nano Banana 3 で 17 から 19）で、Nano Banana 2.1（`--model gemini-nano-banana-2.1`）を 1 回試したところ 15.0 でした。GPT の画像モデルで編集すると 4.0 でした。絵を描き直してしまい、声の音質を損なったためです。このような絵はツールが不合格にします。
 
 ## しくみ
 
