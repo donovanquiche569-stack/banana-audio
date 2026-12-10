@@ -8,7 +8,7 @@ Um espectrograma mostra o som como uma imagem. Você descreve como o som indesej
 
 ![Antes, depois e o que foi removido](../examples/check.png)
 
-*Um sinal sonoro, adicionado para esta demonstração, toca sobre “We choose to go to the Moon” (Kennedy, 1962). Em cima: antes. No meio: depois. Embaixo: o que foi removido. [Ouvir](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) ou [baixar](../examples/demo.mp4).*
+*Um sinal sonoro, adicionado para esta demonstração, toca sobre “We choose to go to the Moon” (Kennedy, 1962). Em cima: antes. No meio: depois. Embaixo: o que foi removido. [Ouvir](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) ou [baixar](../examples/demo.mp4).*
 
 É uma skill para agentes (Claude Code e outros agentes que leem `SKILL.md`) e também uma ferramenta simples de linha de comando.
 

@@ -8,7 +8,7 @@
 
 ![До, после и то, что удалено](../examples/check.png)
 
-*Перезвон, подмешанный для этой демонстрации, звучит поверх «We choose to go to the Moon» (Кеннеди, 1962). Вверху: до обработки. В середине: после. Внизу: то, что удалено. [Послушать](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) или [скачать](../examples/demo.mp4).*
+*Перезвон, подмешанный для этой демонстрации, звучит поверх «We choose to go to the Moon» (Кеннеди, 1962). Вверху: до обработки. В середине: после. Внизу: то, что удалено. [Послушать](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) или [скачать](../examples/demo.mp4).*
 
 Это навык для агентов (Claude Code и других агентов, читающих `SKILL.md`) и одновременно простая утилита командной строки.
 

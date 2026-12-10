@@ -8,7 +8,7 @@ A spectrogram shows sound as a picture. You say what the unwanted sound looks li
 
 ![Before, after, and what was removed](examples/check.png)
 
-*A chime, mixed in for this demo, rings over "We choose to go to the Moon" (Kennedy, 1962). Top: with the chime. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) or [download it](examples/demo.mp4).*
+*A chime, mixed in for this demo, rings over "We choose to go to the Moon" (Kennedy, 1962). Top: with the chime. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) or [download it](examples/demo.mp4).*
 
 It is an agent skill (for Claude Code and other agents that read `SKILL.md`) and a plain command-line tool.
 

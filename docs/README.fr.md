@@ -8,7 +8,7 @@ Un spectrogramme montre le son sous forme d'image. Vous décrivez à quoi ressem
 
 ![Avant, après et ce qui a été retiré](../examples/check.png)
 
-*Un carillon, ajouté pour cette démonstration, sonne sur « We choose to go to the Moon » (Kennedy, 1962). En haut : avant. Au milieu : après. En bas : ce qui a été retiré. [Écouter](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) ou [télécharger](../examples/demo.mp4).*
+*Un carillon, ajouté pour cette démonstration, sonne sur « We choose to go to the Moon » (Kennedy, 1962). En haut : avant. Au milieu : après. En bas : ce qui a été retiré. [Écouter](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) ou [télécharger](../examples/demo.mp4).*
 
 C'est à la fois une skill pour agents (Claude Code et les autres agents qui lisent `SKILL.md`) et un simple outil en ligne de commande.
 

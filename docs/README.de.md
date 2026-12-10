@@ -8,7 +8,7 @@ Ein Spektrogramm zeigt Ton als Bild. Du beschreibst, wie das störende Geräusch
 
 ![Vorher, nachher und was entfernt wurde](../examples/check.png)
 
-*Ein für diese Demo hineingemischter Signalton liegt über „We choose to go to the Moon“ (Kennedy, 1962). Oben: vorher. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
+*Ein für diese Demo hineingemischter Signalton liegt über „We choose to go to the Moon“ (Kennedy, 1962). Oben: vorher. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
 
 Es ist ein Agent-Skill (für Claude Code und andere Agenten, die `SKILL.md` lesen) und zugleich ein einfaches Kommandozeilenwerkzeug.
 

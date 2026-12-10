@@ -8,7 +8,7 @@
 
 ![處理前、處理後、被拿掉的部分](../examples/check.png)
 
-*為了示範，在甘迺迪 1962 年的「We choose to go to the Moon」這句話上混進了一串提示音。上：處理前。中：處理後。下：被拿掉的聲音。[點這裡播放](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@main/examples/demo.mp4)，或[直接下載](../examples/demo.mp4)。*
+*為了示範，在甘迺迪 1962 年的「We choose to go to the Moon」這句話上混進了一串提示音。上：處理前。中：處理後。下：被拿掉的聲音。[點這裡播放](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)，或[直接下載](../examples/demo.mp4)。*
 
 它是一個 agent 技能（Claude Code，以及其他能讀 `SKILL.md` 的 agent 都能用），也可以直接當命令列工具使用。
 
