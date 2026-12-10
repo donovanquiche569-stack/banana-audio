@@ -29,7 +29,7 @@ def facts(path):
             re.sub(r"projects/[^/]+/|https://[^/]*$", "", word) for word in re.findall(r"`([^`]+)`", prose)
         ),
         "decimal numbers": Counter(number.replace(",", ".") for number in re.findall(r"\d+[.,]\d+", plain)),
-        "headings": len(re.findall(r"^## ", prose, re.M)),
+        "headings": [len(marks) for marks in re.findall(r"^(#+) ", prose, re.M)],
         "table rows": len(re.findall(r"^\|", prose, re.M)),
         "bullets": len(re.findall(r"^(?:- |\d\. )", prose, re.M)),
     }

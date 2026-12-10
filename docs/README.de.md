@@ -14,7 +14,7 @@ Es ist ein Agent-Skill (für Claude Code, Codex, Antigravity und andere Agenten,
 
 ## Wofür es taugt und wofür nicht
 
-Es taugt dafür, **ein** Geräusch zu entfernen und alles andere zu lassen, wie es ist. Soll nur die Stimme übrig bleiben, nimm einen KI-Rauschfilter für Sprache wie [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): Er ist kostenlos, läuft auf dem eigenen Rechner und entfernt alles außer der Stimme.
+Es taugt dafür, **ein** Geräusch zu entfernen und alles andere stehen zu lassen. Wo das störende Geräusch über der Stimme liegt, [verliert auch die Stimme etwas](#was-die-stimme-verliert). Soll nur die Stimme übrig bleiben, nimm einen KI-Rauschfilter für Sprache wie [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): Er ist kostenlos, läuft auf dem eigenen Rechner und entfernt alles außer der Stimme.
 
 Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, wie nah das Ergebnis an der sauberen Aufnahme liegt, in dB (SI-SDR, höher ist besser). Die klassischen Rauschfilter (`afftdn` aus ffmpeg und das Python-Paket `noisereduce`) liefen mit der Einstellung, die am besten abschnitt, DeepFilterNet 3 mit den Standardeinstellungen.
 
@@ -23,7 +23,7 @@ Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, 
 | Stadion | Applaus und Jubel, so laut wie die Stimme | 1,4 | **7,0** | 4,7 | 5,5 |
 | Stadion | Ein Signalton, dreimal | 7,2 | **18,3** | 7,2 | 10,8 |
 | Sprecher | Eine Glocke | 3,0 | 12,6 | 3,4 | **13,7** |
-| Sprecher | Eine Glocke, 6 dB lauter als die Stimme | −6,0 | 9,3 | −6,0 | **11,7** |
+| Sprecher | Eine Glocke, 6 dB lauter als die Stimme | −6,0 | 6,7 | −6,0 | **11,7** |
 | Sprecher | Vogelrufe | 3,0 | 15,5 | 3,1 | **17,3** |
 | Sprecher | Schritte | 3,0 | 11,5 | 7,0 | **17,4** |
 | Sprecher | Eine tickende Uhr | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,9 +31,28 @@ Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, 
 
 Die Stadionaufnahme (Kennedys Rede) hat einen Hintergrund, der bleiben soll. DeepFilterNet entfernt ihn mit: Zwischen den Wörtern fällt er von −37 auf −88 dB, während banana-audio ihn lässt, wie er ist. Bei der Sprecheraufnahme ist hinter der Stimme nichts, und dort liegt DeepFilterNet jedes Mal vorn.
 
-Für Applaus und Jubel wurde Publikumslärm von anderen Stellen der Rede über drei Abschnitte gelegt, in denen keiner zu hören ist, und jeder Abschnitt dreimal bereinigt; der Wert ist das Mittel. In den übrigen Zeilen wurde jeweils nur eine Aufnahme getestet, die Werte sind also ein grober Anhaltspunkt. Auch von Lauf zu Lauf schwanken sie ein wenig: Der Wert für den Signalton ist der Mittelwert aus vier Läufen, von 18,0 bis 19,1. Die Dateien zum Signalton liegen in [`examples/`](../examples), die Sprecheraufnahmen sind nicht in diesem Repository.
+Für Applaus und Jubel wurde Publikumslärm von anderen Stellen der Rede über drei Abschnitte gelegt, in denen keiner zu hören ist, und jeder Abschnitt dreimal bereinigt; der Wert ist das Mittel. In den übrigen Zeilen wurde jeweils nur eine Aufnahme getestet, die Werte sind also ein grober Anhaltspunkt. Auch von Lauf zu Lauf schwanken sie, manchmal stark: Der Wert für den Signalton ist der Mittelwert aus vier Läufen, von 18,0 bis 19,1; der für die lautere Glocke ist der Mittelwert aus zwei Läufen, 9,3 und 4,1. Die Dateien zum Signalton liegen in [`examples/`](../examples), die Sprecheraufnahmen sind nicht in diesem Repository.
 
 Es ist auch das falsche Werkzeug, um Musik oder andere Stimmen unter der Stimme zu entfernen (nimm ein Werkzeug zur Stem-Trennung) oder um Ton hinzuzufügen oder wiederherzustellen: Als es eine Lücke füllen sollte, zeichnete das Modell Worte, die nie gesprochen wurden. Mehrere Sprecher, Sirenen und Wind sind ungetestet.
+
+### Was die Stimme verliert
+
+Wo das störende Geräusch über der Stimme liegt, geht beim Absenken auch ein Teil der Stimme verloren. In den Tests fehlte danach so viel von der Energie der Stimme (3 dB sind die Hälfte):
+
+| Geräusch über der Stimme | 1–4 kHz | 4–12 kHz (Höhen) |
+|---|---|---|
+| Vogelrufe, Schritte, eine tickende Uhr | 0,4 bis 1,5 dB | 0,3 bis 2,2 dB |
+| Ein Signalton | 0,3 bis 0,6 dB | 1,5 bis 1,6 dB \* |
+| Eine Glocke | 1,9 dB | 0,6 dB |
+| Eine Glocke, 6 dB lauter als die Stimme | 3,5 dB | 3,2 bis 6,3 dB |
+| Applaus und Jubel, so laut wie die Stimme | im Mittel 5,0 dB (3,4 bis 6,8) | im Mittel 2,5 dB (0,5 bis 4,7) \* |
+| Weißes Rauschen | 2,9 dB | 11,1 dB |
+
+\* Nur bis 5 kHz, dort endet die Stimme in der Stadionaufnahme. Was Applaus mit den Höhen einer modernen Aufnahme macht, ist ungetestet.
+
+Je lauter das störende Geräusch ist und je mehr vom Bild es füllt, desto mehr verliert die Stimme. Unter 1 kHz waren es höchstens 2 dB. Das sind Mittelwerte über den ganzen bearbeiteten Abschnitt, einzelne Konsonanten können viel mehr verlieren. Die Werte wurden berechnet, indem die saubere Aufnahme der Stimme genauso abgesenkt wurde; nach Gehör hat sie niemand beurteilt.
+
+Die Höhen der Sprecheraufnahme schonte DeepFilterNet 3 mehr: 0,6 dB Verlust bei der lauteren Glocke, 3,4 dB bei weißem Rauschen. Wenn dir die Höhen wichtiger sind als der letzte Rest des Geräuschs, nimm `--hz LOW:HIGH` dazu: Das Werkzeug lässt dann alle anderen Frequenzen in Ruhe, und was dort vom störenden Geräusch liegt, bleibt ebenfalls stehen.
 
 ## Installation
 

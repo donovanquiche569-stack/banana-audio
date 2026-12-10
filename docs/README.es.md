@@ -14,7 +14,7 @@ Es una skill para agentes (Claude Code, Codex, Antigravity y otros agentes que l
 
 ## Para qué sirve y para qué no
 
-Sirve para quitar **un solo** sonido y dejar los demás como están. Si solo quieres que quede la voz, usa un reductor de ruido para voz basado en IA, como [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): es gratuito, funciona en tu propio ordenador y quita todo menos la voz.
+Sirve para quitar **un solo** sonido y conservar los demás. Donde ese sonido se superpone a la voz, [la voz también pierde algo](#cuánto-pierde-la-voz). Si solo quieres que quede la voz, usa un reductor de ruido para voz basado en IA, como [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): es gratuito, funciona en tu propio ordenador y quita todo menos la voz.
 
 La puntuación indica cuánto se acerca el resultado a la grabación limpia, en dB (SI-SDR, cuanto más alto, mejor), para una voz a la que se le mezcló un sonido. Los reductores de ruido clásicos (`afftdn` de ffmpeg y el paquete de Python `noisereduce`) se usaron con el ajuste que mejor puntuación dio; DeepFilterNet 3, con su configuración por defecto.
 
@@ -23,7 +23,7 @@ La puntuación indica cuánto se acerca el resultado a la grabación limpia, en 
 | Estadio | Aplausos y vítores, tan fuertes como la voz | 1,4 | **7,0** | 4,7 | 5,5 |
 | Estadio | Un tintineo, tres veces | 7,2 | **18,3** | 7,2 | 10,8 |
 | Narración | Una campana | 3,0 | 12,6 | 3,4 | **13,7** |
-| Narración | Una campana 6 dB más fuerte que la voz | −6,0 | 9,3 | −6,0 | **11,7** |
+| Narración | Una campana 6 dB más fuerte que la voz | −6,0 | 6,7 | −6,0 | **11,7** |
 | Narración | Canto de pájaros | 3,0 | 15,5 | 3,1 | **17,3** |
 | Narración | Pasos | 3,0 | 11,5 | 7,0 | **17,4** |
 | Narración | El tictac de un reloj | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,9 +31,28 @@ La puntuación indica cuánto se acerca el resultado a la grabación limpia, en 
 
 La grabación del estadio (el discurso de Kennedy) tiene un sonido de ambiente que debe conservarse. DeepFilterNet también lo quita: entre las palabras baja de −37 a −88 dB, mientras que banana-audio lo deja como está. La narración no tiene nada detrás de la voz, y ahí DeepFilterNet gana siempre.
 
-En la fila de los aplausos, el ruido del público de otros momentos del discurso se superpuso a tres fragmentos sin él, y cada uno se limpió tres veces; la puntuación es la media. Las demás filas son de una sola grabación cada una, así que tómalas como orientación. Los resultados también varían un poco de una ejecución a otra: la puntuación del tintineo es la media de cuatro ejecuciones, de 18,0 a 19,1. Los archivos del tintineo están en [`examples/`](../examples); la narración no está en este repositorio.
+En la fila de los aplausos, el ruido del público de otros momentos del discurso se superpuso a tres fragmentos sin él, y cada uno se limpió tres veces; la puntuación es la media. Las demás filas son de una sola grabación cada una, así que tómalas como orientación. Los resultados también varían de una ejecución a otra, a veces mucho: la puntuación del tintineo es la media de cuatro ejecuciones, de 18,0 a 19,1; la de la campana más fuerte, la media de dos, 9,3 y 4,1. Los archivos del tintineo están en [`examples/`](../examples); la narración no está en este repositorio.
 
 Tampoco es la herramienta adecuada para quitar música o voces de otras personas por debajo de la voz (usa un separador de stems) ni para añadir o restaurar sonido: cuando se le pidió rellenar un hueco, el modelo dibujó palabras que nadie había dicho. No se ha probado con varios hablantes, sirenas ni viento.
+
+### Cuánto pierde la voz
+
+Donde el sonido que sobra se superpone a la voz, al atenuarlo se pierde también parte de la voz. En las pruebas, la voz perdió esta parte de su energía (3 dB son la mitad):
+
+| Sonido sobre la voz | 1-4 kHz | 4-12 kHz (agudos) |
+|---|---|---|
+| Canto de pájaros, pasos, el tictac de un reloj | de 0,4 a 1,5 dB | de 0,3 a 2,2 dB |
+| Un tintineo | de 0,3 a 0,6 dB | de 1,5 a 1,6 dB \* |
+| Una campana | 1,9 dB | 0,6 dB |
+| Una campana 6 dB más fuerte que la voz | 3,5 dB | de 3,2 a 6,3 dB |
+| Aplausos y vítores, tan fuertes como la voz | 5,0 dB de media (de 3,4 a 6,8) | 2,5 dB de media (de 0,5 a 4,7) \* |
+| Ruido blanco | 2,9 dB | 11,1 dB |
+
+\* Solo hasta 5 kHz, donde termina la voz en la grabación del estadio. No se ha probado qué les hacen los aplausos a los agudos de una grabación moderna.
+
+Cuanto más fuerte es el sonido que sobra y más espacio ocupa en la imagen, más pierde la voz. Por debajo de 1 kHz fueron 2 dB como máximo. Son medias de todo el tramo tratado: algunas consonantes pueden perder mucho más. Los valores se calcularon atenuando de la misma manera la grabación limpia de la voz; nadie los ha juzgado de oído.
+
+En la narración, DeepFilterNet 3 respetó más los agudos: se perdieron 0,6 dB con la campana más fuerte y 3,4 dB con el ruido blanco. Si los agudos te importan más que eliminar hasta el último resto de ruido, añade `--hz LOW:HIGH`: la herramienta no toca entonces las demás frecuencias, y lo que haya en ellas del sonido que sobra también se queda.
 
 ## Instalación
 

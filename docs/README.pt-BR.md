@@ -14,7 +14,7 @@ Um espectrograma mostra o som como uma imagem. Você descreve como o som indesej
 
 ## Para que serve e para que não serve
 
-Serve para tirar **um único** som e deixar os outros como estão. Se só a voz deve ficar, use um redutor de ruído de voz com IA, como o [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): é gratuito, roda no seu próprio computador e tira tudo menos a voz.
+Serve para tirar **um único** som e manter os outros. Onde ele fica por cima da voz, [a voz também perde alguma coisa](#quanto-a-voz-perde). Se só a voz deve ficar, use um redutor de ruído de voz com IA, como o [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): é gratuito, roda no seu próprio computador e tira tudo menos a voz.
 
 As notas dizem o quanto o resultado se aproxima da gravação limpa, em dB (SI-SDR, quanto maior, melhor), para uma voz à qual um som foi misturado. Os redutores de ruído clássicos (`afftdn` do ffmpeg e o pacote Python `noisereduce`) rodaram com a configuração de melhor nota; o DeepFilterNet 3, com a configuração padrão.
 
@@ -23,7 +23,7 @@ As notas dizem o quanto o resultado se aproxima da gravação limpa, em dB (SI-S
 | Estádio | Aplausos e gritos da plateia, tão altos quanto a voz | 1,4 | **7,0** | 4,7 | 5,5 |
 | Estádio | Um sinal sonoro, três vezes | 7,2 | **18,3** | 7,2 | 10,8 |
 | Narração | Um sino | 3,0 | 12,6 | 3,4 | **13,7** |
-| Narração | Um sino 6 dB mais alto que a voz | −6,0 | 9,3 | −6,0 | **11,7** |
+| Narração | Um sino 6 dB mais alto que a voz | −6,0 | 6,7 | −6,0 | **11,7** |
 | Narração | Canto de pássaros | 3,0 | 15,5 | 3,1 | **17,3** |
 | Narração | Passos | 3,0 | 11,5 | 7,0 | **17,4** |
 | Narração | O tique-taque de um relógio | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,9 +31,28 @@ As notas dizem o quanto o resultado se aproxima da gravação limpa, em dB (SI-S
 
 A gravação do estádio (o discurso de Kennedy) tem um som ambiente que deve ficar. O DeepFilterNet também o tira: entre as palavras, ele cai de −37 para −88 dB, enquanto o banana-audio o deixa como está. A narração não tem nada por trás da voz, e aí o DeepFilterNet ganha sempre.
 
-Na linha dos aplausos, o barulho da plateia de outros momentos do discurso foi sobreposto a três trechos sem ele, e cada um foi limpo três vezes; a nota é a média. As outras linhas têm uma só gravação cada, então encare os números como uma referência aproximada. Os resultados também variam um pouco de uma execução para outra: a nota do sinal sonoro é a média de quatro execuções, de 18,0 a 19,1. Os arquivos do sinal sonoro estão em [`examples/`](../examples); a narração não está neste repositório.
+Na linha dos aplausos, o barulho da plateia de outros momentos do discurso foi sobreposto a três trechos sem ele, e cada um foi limpo três vezes; a nota é a média. As outras linhas têm uma só gravação cada, então encare os números como uma referência aproximada. Os resultados também variam de uma execução para outra, às vezes muito: a nota do sinal sonoro é a média de quatro execuções, de 18,0 a 19,1; a do sino mais alto, a média de duas, 9,3 e 4,1. Os arquivos do sinal sonoro estão em [`examples/`](../examples); a narração não está neste repositório.
 
 Também não é a ferramenta certa para tirar música ou a fala de outras pessoas por baixo da voz (use um separador de stems), nem para adicionar ou restaurar som: ao receber o pedido de preencher uma lacuna, o modelo desenhou palavras que ninguém disse. Vários falantes, sirenes e vento não foram testados.
+
+### Quanto a voz perde
+
+Onde o som indesejado fica por cima da voz, atenuá-lo leva junto uma parte da voz. Nos testes, a voz perdeu esta parte da sua energia (3 dB são a metade):
+
+| Som sobre a voz | 1-4 kHz | 4-12 kHz (agudos) |
+|---|---|---|
+| Canto de pássaros, passos, o tique-taque de um relógio | 0,4 a 1,5 dB | 0,3 a 2,2 dB |
+| Um sinal sonoro | 0,3 a 0,6 dB | 1,5 a 1,6 dB \* |
+| Um sino | 1,9 dB | 0,6 dB |
+| Um sino 6 dB mais alto que a voz | 3,5 dB | 3,2 a 6,3 dB |
+| Aplausos e gritos da plateia, tão altos quanto a voz | 5,0 dB em média (3,4 a 6,8) | 2,5 dB em média (0,5 a 4,7) \* |
+| Ruído branco | 2,9 dB | 11,1 dB |
+
+\* Só até 5 kHz, onde a voz termina na gravação do estádio. Não foi testado o que os aplausos fazem com os agudos de uma gravação moderna.
+
+Quanto mais alto é o som indesejado e quanto mais espaço ele ocupa na imagem, mais a voz perde. Abaixo de 1 kHz foram no máximo 2 dB. São médias de todo o trecho tratado: algumas consoantes podem perder muito mais. Os valores foram calculados atenuando do mesmo jeito a gravação limpa da voz; ninguém os avaliou de ouvido.
+
+Na narração, o DeepFilterNet 3 preservou melhor os agudos: perda de 0,6 dB com o sino mais alto e de 3,4 dB com o ruído branco. Se os agudos importam mais para você do que eliminar até o último resto de ruído, acrescente `--hz LOW:HIGH`: a ferramenta então não mexe nas outras frequências, e o que houver nelas do som indesejado também fica.
 
 ## Instalação
 

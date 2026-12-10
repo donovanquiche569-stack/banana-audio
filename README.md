@@ -14,7 +14,7 @@ It is an agent skill (for Claude Code, Codex, Antigravity and other agents that 
 
 ## What it is good for
 
-Taking out **one** sound and leaving the others alone. If only the voice should be left, use an AI speech denoiser such as [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): it is free, runs on your own machine, and takes out everything but the voice.
+Taking out **one** sound and keeping the others. Where that one lies over the voice, the voice [loses something, too](#what-the-voice-loses). If only the voice should be left, use an AI speech denoiser such as [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): it is free, runs on your own machine, and takes out everything but the voice.
 
 The scores say how close the result is to the clean recording, in dB (SI-SDR, higher is better), for a voice with a sound mixed in. The classic denoisers (ffmpeg's `afftdn` and the Python package `noisereduce`) ran at the setting that scored best, DeepFilterNet 3 at its default.
 
@@ -23,7 +23,7 @@ The scores say how close the result is to the clean recording, in dB (SI-SDR, hi
 | Stadium | A crowd clapping and cheering, as loud as the voice | 1.4 | **7.0** | 4.7 | 5.5 |
 | Stadium | A chime, three times | 7.2 | **18.3** | 7.2 | 10.8 |
 | Narration | A bell | 3.0 | 12.6 | 3.4 | **13.7** |
-| Narration | A bell 6 dB louder than the voice | −6.0 | 9.3 | −6.0 | **11.7** |
+| Narration | A bell 6 dB louder than the voice | −6.0 | 6.7 | −6.0 | **11.7** |
 | Narration | Bird calls | 3.0 | 15.5 | 3.1 | **17.3** |
 | Narration | Footsteps | 3.0 | 11.5 | 7.0 | **17.4** |
 | Narration | A ticking clock | 6.0 | 8.6 | 7.0 | **11.6** |
@@ -31,9 +31,28 @@ The scores say how close the result is to the clean recording, in dB (SI-SDR, hi
 
 The stadium recording (Kennedy's speech) has a background that is meant to stay. DeepFilterNet takes it out as well: between the words it falls from −37 to −88 dB, while banana-audio leaves it as it is. The narration has nothing behind the voice, and there DeepFilterNet is ahead every time.
 
-For the crowd, noise from other moments of the speech was laid over three stretches without any, and each was cleaned three times; the score is the mean. The other rows are one recording each, so take them as a rough guide. Runs differ a little, too: the chime's score is the mean of four runs, from 18.0 to 19.1. The chime's files are in [`examples/`](examples), the narration is not in this repository.
+For the crowd, noise from other moments of the speech was laid over three stretches without any, and each was cleaned three times; the score is the mean. The other rows are one recording each, so take them as a rough guide. Runs differ, too, sometimes a lot: the chime's score is the mean of four runs, from 18.0 to 19.1, the louder bell's the mean of two, 9.3 and 4.1. The chime's files are in [`examples/`](examples), the narration is not in this repository.
 
 It is also the wrong tool for music or other people's talk under a voice (use a stem separator), and for adding or restoring a sound: when asked to fill a gap, the model drew speech that was never said. Several speakers, sirens and wind are untested.
+
+### What the voice loses
+
+Where the unwanted sound lies over the voice, turning it down takes some of the voice along. In the tests, this much of the voice's energy was gone (3 dB means half of it):
+
+| Sound over the voice | 1-4 kHz | 4-12 kHz (highs) |
+|---|---|---|
+| Bird calls, footsteps, a ticking clock | 0.4 to 1.5 dB | 0.3 to 2.2 dB |
+| A chime | 0.3 to 0.6 dB | 1.5 to 1.6 dB \* |
+| A bell | 1.9 dB | 0.6 dB |
+| A bell 6 dB louder than the voice | 3.5 dB | 3.2 to 6.3 dB |
+| A crowd clapping and cheering, as loud as the voice | 5.0 dB on average (3.4 to 6.8) | 2.5 dB on average (0.5 to 4.7) \* |
+| White noise | 2.9 dB | 11.1 dB |
+
+\* Only up to 5 kHz, where the voice ends in the stadium recording. What applause does to the highs of a modern recording is untested.
+
+The louder the unwanted sound is and the more of the picture it fills, the more the voice loses. Below 1 kHz it was 2 dB at most. These are averages over the whole stretch that was cleaned; single consonants can lose much more. The figures are calculated, by turning down the clean recording of the voice in the same way; nobody has judged them by ear.
+
+DeepFilterNet 3 was gentler with the narration's highs: it took 0.6 dB with the louder bell, 3.4 dB with white noise. If the highs matter more to you than getting rid of the last of the noise, add `--hz LOW:HIGH`: the tool then leaves all other pitches alone, and whatever of the unwanted sound lies there stays in, too.
 
 ## Install
 

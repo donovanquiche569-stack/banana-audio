@@ -14,7 +14,7 @@ C'est à la fois une skill pour agents (Claude Code, Codex, Antigravity et les a
 
 ## Ce qu'il fait bien et ce qu'il ne fait pas
 
-Il sert à retirer **un seul** son en laissant les autres tels quels. Si seule la voix doit rester, prenez plutôt un débruiteur vocal par IA comme [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) : il est gratuit, tourne sur votre propre machine et retire tout sauf la voix.
+Il sert à retirer **un seul** son en gardant les autres. Là où ce son recouvre la voix, [la voix y perd aussi](#ce-que-perd-la-voix). Si seule la voix doit rester, prenez plutôt un débruiteur vocal par IA comme [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) : il est gratuit, tourne sur votre propre machine et retire tout sauf la voix.
 
 Les scores indiquent à quel point le résultat est proche de l'enregistrement propre, en dB (SI-SDR, plus c'est haut, mieux c'est), pour une voix à laquelle un son a été mélangé. Les réducteurs de bruit classiques (`afftdn` de ffmpeg et le paquet Python `noisereduce`) ont été utilisés avec le réglage qui donnait le meilleur score, DeepFilterNet 3 avec ses réglages par défaut.
 
@@ -23,7 +23,7 @@ Les scores indiquent à quel point le résultat est proche de l'enregistrement p
 | Stade | Applaudissements et acclamations, aussi forts que la voix | 1,4 | **7,0** | 4,7 | 5,5 |
 | Stade | Un carillon, trois fois | 7,2 | **18,3** | 7,2 | 10,8 |
 | Narration | Une cloche | 3,0 | 12,6 | 3,4 | **13,7** |
-| Narration | Une cloche 6 dB plus forte que la voix | −6,0 | 9,3 | −6,0 | **11,7** |
+| Narration | Une cloche 6 dB plus forte que la voix | −6,0 | 6,7 | −6,0 | **11,7** |
 | Narration | Chants d'oiseaux | 3,0 | 15,5 | 3,1 | **17,3** |
 | Narration | Bruits de pas | 3,0 | 11,5 | 7,0 | **17,4** |
 | Narration | Tic-tac d'une horloge | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,9 +31,28 @@ Les scores indiquent à quel point le résultat est proche de l'enregistrement p
 
 L'enregistrement du stade (le discours de Kennedy) a un son d'ambiance qui doit rester. DeepFilterNet le retire aussi : entre les mots, il passe de −37 à −88 dB, alors que banana-audio le laisse tel quel. La narration n'a rien derrière la voix, et là, DeepFilterNet est toujours devant.
 
-Pour la foule, du bruit pris à d'autres moments du discours a été superposé à trois passages qui n'en avaient pas, et chacun a été nettoyé trois fois ; le score est la moyenne. Les autres lignes reposent sur un seul enregistrement chacune : prenez-les à titre indicatif. Les résultats varient aussi un peu d'une exécution à l'autre : le score du carillon est la moyenne de quatre exécutions, de 18,0 à 19,1. Les fichiers du carillon sont dans [`examples/`](../examples) ; la narration n'est pas dans ce dépôt.
+Pour la foule, du bruit pris à d'autres moments du discours a été superposé à trois passages qui n'en avaient pas, et chacun a été nettoyé trois fois ; le score est la moyenne. Les autres lignes reposent sur un seul enregistrement chacune : prenez-les à titre indicatif. Les résultats varient aussi d'une exécution à l'autre, parfois beaucoup : le score du carillon est la moyenne de quatre exécutions, de 18,0 à 19,1 ; celui de la cloche la plus forte est la moyenne de deux, 9,3 et 4,1. Les fichiers du carillon sont dans [`examples/`](../examples) ; la narration n'est pas dans ce dépôt.
 
 Ce n'est pas non plus le bon outil pour retirer de la musique ou d'autres voix en arrière-plan (prenez un outil de séparation de sources), ni pour ajouter ou restaurer un son : quand on lui a demandé de combler un trou, le modèle a dessiné des paroles que personne n'avait prononcées. Locuteurs multiples, sirènes et vent n'ont pas été testés.
+
+### Ce que perd la voix
+
+Là où le son indésirable recouvre la voix, l'atténuer emporte aussi une partie de la voix. Dans les tests, la voix a perdu cette part de son énergie (3 dB, c'est la moitié) :
+
+| Son par-dessus la voix | 1-4 kHz | 4-12 kHz (aigus) |
+|---|---|---|
+| Chants d'oiseaux, bruits de pas, tic-tac d'une horloge | 0,4 à 1,5 dB | 0,3 à 2,2 dB |
+| Un carillon | 0,3 à 0,6 dB | 1,5 à 1,6 dB \* |
+| Une cloche | 1,9 dB | 0,6 dB |
+| Une cloche 6 dB plus forte que la voix | 3,5 dB | 3,2 à 6,3 dB |
+| Applaudissements et acclamations, aussi forts que la voix | 5,0 dB en moyenne (3,4 à 6,8) | 2,5 dB en moyenne (0,5 à 4,7) \* |
+| Bruit blanc | 2,9 dB | 11,1 dB |
+
+\* Seulement jusqu'à 5 kHz, où s'arrête la voix dans l'enregistrement du stade. L'effet des applaudissements sur les aigus d'un enregistrement moderne n'a pas été testé.
+
+Plus le son indésirable est fort et plus il remplit l'image, plus la voix y perd. En dessous de 1 kHz, la perte n'a pas dépassé 2 dB. Ce sont des moyennes sur tout le passage traité : certaines consonnes peuvent perdre beaucoup plus. Ces valeurs ont été calculées en atténuant de la même façon l'enregistrement propre de la voix ; personne ne les a jugées à l'oreille.
+
+Sur la narration, DeepFilterNet 3 a mieux préservé les aigus : 0,6 dB de perte avec la cloche la plus forte, 3,4 dB avec le bruit blanc. Si préserver les aigus compte plus pour vous qu'éliminer jusqu'au dernier reste de bruit, ajoutez `--hz LOW:HIGH` : l'outil ne touche alors pas aux autres fréquences, et ce qui s'y trouve du son indésirable reste aussi.
 
 ## Installation
 
