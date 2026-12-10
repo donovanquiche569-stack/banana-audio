@@ -74,7 +74,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 
 - **费用：** 按谷歌 2026 年 12 月的[价格](https://ai.google.dev/gemini-api/docs/pricing)，每改一张图约 6 美分。每张图改两遍取平均，所以一处短声音约 12 美分。中途断了，已改好的图会留着，重跑时接着用。
 - **隐私：** 每张图包含 8.2 秒录音，而频谱图可以还原成听得懂的话。不能外传的录音不要发。
-- **测过的环境：** Linux，通过 Vertex AI 和一个网关。直连 Gemini API 这条路只用模拟服务器测过，发送的请求和另外两条相同。
+- **测过的环境：** Linux，通过 Vertex AI 和一个网关。直连 Gemini API 这条路手边没有可用的 key：谷歌的服务器接受这个请求格式，其余环节用模拟服务器测过。
 - **换别的模型：** 在三次提示音里最难的那处（不处理 9.8 dB，Nano Banana 3 为 17 到 19），Nano Banana 2.1（`--model gemini-nano-banana-2.1`）试了一次，得 15.0。用 GPT 图像模型改的图只有 4.0：它把图重画了一遍，伤了人声。遇到这种情况工具会警告。
 
 ## 原理

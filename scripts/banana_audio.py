@@ -649,10 +649,10 @@ def get_edits(spans, folder, args):
     with ThreadPoolExecutor(PARALLEL) as pool:
         problems = [problem for problem in pool.map(edit, missing) if problem]
     if problems:
-        sys.exit(
-            f"{len(problems)} of {len(missing)} edits failed: {problems[0]}\n"
-            f"The others are kept in {folder}; run the same command again to go on from there."
-        )
+        reason = f"{len(problems)} of {len(missing)} edits failed: {problems[0]}"
+        if len(problems) < len(missing):
+            reason += f"\nThe others are kept in {folder}; run the same command again to go on from there."
+        sys.exit(reason)
 
 
 def clean_up(folder, spans):

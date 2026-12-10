@@ -74,7 +74,7 @@ You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and 
 
 - **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents. A call that breaks off keeps its finished pictures and goes on from them.
 - **Privacy:** a picture shows 8.2 seconds of your recording, and a spectrogram can be turned back into understandable speech. Don't send what you may not share.
-- **Tested** on Linux, through Vertex AI and through a gateway. The plain Gemini API route has only been run against a stand-in server; it sends the same request as the other two.
+- **Tested** on Linux, through Vertex AI and through a gateway. For the plain Gemini API no valid key was at hand: Google's server accepts the request's format, and the rest of that route has been run against a stand-in server.
 - **Other models:** on the hardest of the three chimes (9.8 dB untouched, 17 to 19 with Nano Banana 3), one try with Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) gave 15.0. An edit made with a GPT image model gave 4.0: it redrew the picture and damaged the voice. The tool warns when that happens.
 
 ## How it works
