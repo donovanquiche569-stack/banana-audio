@@ -8,7 +8,7 @@ A spectrogram shows sound as a picture. You say what the unwanted sound looks li
 
 ![Before, after, and what was removed](examples/check.png)
 
-*The applause and cheering in Kennedy's "We choose to go to the Moon" (1962). They are in the original recording; nothing was mixed in. Top: as recorded. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) or [download it](examples/demo.mp4).*
+*The applause and cheering in Kennedy's "We choose to go to the Moon" (1962). They are in the original recording; nothing was mixed in. Top: as recorded. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) or [download it](examples/demo.mp4).*
 
 It is an agent skill (for Claude Code and other agents that read `SKILL.md`) and a plain command-line tool.
 

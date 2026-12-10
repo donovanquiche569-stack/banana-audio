@@ -8,7 +8,7 @@
 
 ![처리 전, 처리 후, 제거된 소리](../examples/check.png)
 
-*케네디의 "We choose to go to the Moon"(1962)에 담긴 박수와 환호입니다. 원래 녹음에 있던 소리이며, 따로 섞은 것이 아닙니다. 위: 원래 녹음. 가운데: 처리 후. 아래: 제거된 소리. [소리와 함께 재생](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) 또는 [다운로드](../examples/demo.mp4).*
+*케네디의 "We choose to go to the Moon"(1962)에 담긴 박수와 환호입니다. 원래 녹음에 있던 소리이며, 따로 섞은 것이 아닙니다. 위: 원래 녹음. 가운데: 처리 후. 아래: 제거된 소리. [소리와 함께 재생](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) 또는 [다운로드](../examples/demo.mp4).*
 
 Claude Code를 비롯해 `SKILL.md`를 읽는 에이전트용 스킬이며, 명령줄 도구로도 쓸 수 있습니다.
 

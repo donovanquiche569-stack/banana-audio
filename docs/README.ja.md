@@ -8,7 +8,7 @@
 
 ![処理前、処理後、取り除かれた音](../examples/check.png)
 
-*ケネディの「We choose to go to the Moon」（1962 年）に入っている拍手と歓声です。元の録音にある音で、後から重ねたものではありません。上：元の録音。中：処理後。下：取り除かれた音。[音声付きで再生](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)、または[ダウンロード](../examples/demo.mp4)。*
+*ケネディの「We choose to go to the Moon」（1962 年）に入っている拍手と歓声です。元の録音にある音で、後から重ねたものではありません。上：元の録音。中：処理後。下：取り除かれた音。[音声付きで再生](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4)、または[ダウンロード](../examples/demo.mp4)。*
 
 エージェント用のスキル（Claude Code など、`SKILL.md` を読むエージェント向け）で、単体のコマンドラインツールとしても使えます。
 

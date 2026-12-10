@@ -8,7 +8,7 @@ Ein Spektrogramm zeigt Ton als Bild. Du beschreibst, wie das störende Geräusch
 
 ![Vorher, nachher und was entfernt wurde](../examples/check.png)
 
-*Applaus und Jubel bei „We choose to go to the Moon“ (Kennedy, 1962). Beides gehört zur Originalaufnahme, nichts wurde hineingemischt. Oben: die Originalaufnahme. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
+*Applaus und Jubel bei „We choose to go to the Moon“ (Kennedy, 1962). Beides gehört zur Originalaufnahme, nichts wurde hineingemischt. Oben: die Originalaufnahme. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
 
 Es ist ein Agent-Skill (für Claude Code und andere Agenten, die `SKILL.md` lesen) und zugleich ein einfaches Kommandozeilenwerkzeug.
 

@@ -8,7 +8,7 @@ Un espectrograma muestra el sonido como una imagen. Tú describes qué aspecto t
 
 ![Antes, después y lo que se ha quitado](../examples/check.png)
 
-*Los aplausos y vítores de «We choose to go to the Moon» (Kennedy, 1962). Están en la grabación original; no se ha añadido nada. Arriba: la grabación original. En medio: después. Abajo: lo que se ha quitado. [Reproducir con sonido](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) o [descargar](../examples/demo.mp4).*
+*Los aplausos y vítores de «We choose to go to the Moon» (Kennedy, 1962). Están en la grabación original; no se ha añadido nada. Arriba: la grabación original. En medio: después. Abajo: lo que se ha quitado. [Reproducir con sonido](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4) o [descargar](../examples/demo.mp4).*
 
 Es una skill para agentes (Claude Code y otros agentes que leen `SKILL.md`) y también una herramienta de línea de comandos.
 

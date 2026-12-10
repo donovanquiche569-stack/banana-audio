@@ -8,7 +8,7 @@
 
 ![处理前、处理后、被拿掉的部分](../examples/check.png)
 
-*肯尼迪 1962 年「We choose to go to the Moon」现场的掌声和欢呼。它们本来就在原始录音里，不是混进去的。上：原录音。中：处理后。下：被拿掉的声音。[点这里听](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)，打不开就[下载](../examples/demo.mp4)。*
+*肯尼迪 1962 年「We choose to go to the Moon」现场的掌声和欢呼。它们本来就在原始录音里，不是混进去的。上：原录音。中：处理后。下：被拿掉的声音。[点这里听](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@23e7aa2/examples/demo.mp4)，打不开就[下载](../examples/demo.mp4)。*
 
 它是一个 agent 技能（Claude Code，以及其他能读 `SKILL.md` 的 agent 都能用），也可以直接当命令行工具用。
 
