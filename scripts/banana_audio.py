@@ -282,7 +282,7 @@ def labelled(panels, t0, seconds, height, marks=()):
         top = i * (height + gap) + gap
         rows = np.arange(height) * ROWS // height
         panel = to_grey(db)[rows][:, np.arange(WIDTH) * db.shape[1] // WIDTH]
-        for khz in range(0, 13, 2):
+        for khz in range(0, 13, 1 if height > 800 else 2):
             y = int(height * (1 - khz / 12))
             stamp(image, 6, max(min(top + y, top + height - 1) - 8, 0), f"{khz}k")
             if 0 < y < height:
@@ -630,7 +630,7 @@ def get_edits(spans, folder, args):
             "or add --by-hand and edit the pictures yourself."
         )
     print(
-        f"{len(missing)} edits to make ({sum(len(s.pictures) for s in spans)} pictures, {args.takes} edits each), "
+        f"edits to make: {len(missing)} (pictures: {sum(len(s.pictures) for s in spans)}, edits of each: {args.takes}), "
         f"{PARALLEL} at a time",
         file=sys.stderr,
     )
@@ -773,7 +773,7 @@ def main():
         "--at",
         type=parse_span,
         metavar="S or S:E",
-        help="a close-up around this second, or the very picture that erase --at S:E sends",
+        help="a close-up around this second, or the stretch that erase --at S:E sends",
     )
     look.add_argument("-o", "--output", help="default: next to the input, .look.png or .look-12s.png")
     look.set_defaults(func=cmd_look)

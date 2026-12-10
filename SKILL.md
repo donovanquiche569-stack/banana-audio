@@ -10,7 +10,7 @@ A spectrogram shows a sound as a picture: time from left to right, pitch from bo
 ```bash
 A=scripts/banana_audio.py      # in this skill's folder; use the full path
 uv run $A look  rec.wav                 # the whole recording: where is the sound?
-uv run $A look  rec.wav --at 7:8.4      # 8.2 s around it, the very picture the model will get, with dashes at 7 and 8.4 s: what does it look like?
+uv run $A look  rec.wav --at 7:8.4      # the 8.2 s around it that the model will get, with dashes at 7 and 8.4 s: what does it look like?
 uv run $A erase rec.wav -o rec_clean.wav --at 7:8.4 --at 9.5:10.9 --what "how it looks" [--keep "..."] [--hz 3000:9000]
 ```
 
@@ -36,12 +36,12 @@ It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that 
 ## Steps
 
 1. **Find it.** `look` at the whole recording, then `look --at START:END` at each place, and read that picture.
-2. **Set the spans.** One `--at` for each place, all in one call when it is the same sound. Start just before the sound and end where it has faded: inside a span the model may also thin out quiet room sound that you want, outside it nothing changes. A sound that goes on for long takes one long span (at most 60 s per call); the tool splits it into several pictures.
-3. **Describe the picture, not the sound.** This decides success. "Remove the bird song" left real birdsong untouched; describing its strokes and their height took it out. In `--what`, give the shape, how thick or faint it is, between which kHz it lies, and every part of it: the sharp vertical line where a bell is struck and the grey haze after it belong to the sound, and stay in if you leave them out. The tool itself tells the model where in the picture a short span lies. In `--keep`, describe the wanted sound the same way, room sound included; the default describes a voice.
+2. **Set the spans.** One `--at` for each place, all in one call when it is the same sound. Strikes whose tails run into each other are one place. Start just before the sound and end where it has faded: inside a span the model may also thin out quiet room sound that you want, outside it nothing changes. A sound that goes on for long takes one long span (at most 60 s per call); the tool splits it into several pictures.
+3. **Describe the picture, not the sound.** This decides success. "Remove the bird song" left real birdsong untouched; describing its strokes and their height took it out. In `--what`, give the shape, how thick or faint it is, between which kHz it lies (a rough reading is enough), and every part of it: the sharp vertical line where a bell is struck and the grey haze after it belong to the sound, and stay in if you leave them out. The model gets the picture without labels: it is told the scale, 0-12 kHz from bottom to top, but not the recording's seconds, so don't write "at 7.1 s". Where in the picture a short span lies, the tool tells it. In `--keep`, describe the wanted sound the same way, room sound included; the default describes a voice.
 
    | Sound | What it looked like in the tests |
    |---|---|
-   | Voice (to keep) | stacks of lines below about 4 kHz that bend and slope; its consonants are broad, soft-edged, full-height vertical bands |
+   | Voice (to keep) | stacks of lines below about 4 kHz that bend and slope; its consonants are broad, soft-edged vertical bands as high as the recording's treble reaches (the top of the picture, or about 4 kHz in old and telephone recordings) |
    | Bell | a ladder of perfectly level thin lines, always at the same heights, starting at a straight vertical edge and fading to the right over 1-2 s |
    | Chime | a staircase of short level lines, each starting at a hair-thin vertical line that runs to the top of the picture, with grey haze to the right |
    | Bird calls | bright arches, hooks or combs of thin slanted strokes, mostly between 2 and 9 kHz, often with a hazy tail |
@@ -56,7 +56,9 @@ It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that 
      --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
    ```
 4. **Erase.** The tool prints how many edits it will make, four at a time. One short place took 33 to 85 s in the tests, three places 43 to 87 s, and a 60 s span needs 18 edits. Give a long call a long timeout or run it in the background. If it breaks off, run the same command again: finished edits are kept. `--hz LOW:HIGH` leaves all other pitches untouched; it is optional and must be generous, because a band drawn slightly too narrow leaves the sound in.
-5. **Check the work.** You can't hear it, so read `rec_clean.check.png` (with several spans, one such file for each): the REMOVED panel should hold only the unwanted sound. Bending voice stacks in it mean that the edit took some of the voice. `rec_clean.removed.wav` is the same thing to listen to. Act on the NOTE lines that the tool prints.
+5. **Check the work.** You can't hear it, so read `rec_clean.check.png` (with several spans, one such file for each): the REMOVED panel should hold only the unwanted sound. Clear, bending voice stacks in it mean that the edit took some of the voice; faint traces are normal. To see them better, `look` at `rec_clean.removed.wav`, which is the same thing to listen to.
+
+   For each span the tool prints how many of the loud spots it turned down by more than 6 dB, how loud the removed sound is next to the whole, and by how much the model drew the whole picture darker or brighter (already corrected). These are for information. What needs action comes as a NOTE line; no NOTE means that nothing looked wrong to the tool.
    - The sound is still there: describe its strokes more exactly, or name the ones that were missed.
    - The voice was eaten: describe the voice in `--keep`, add `--hz`, or shorten the span.
    - Erase again from the original, not from the cleaned file.
@@ -66,7 +68,7 @@ To put it back into a clip without touching the picture: `ffmpeg -i clip.mp4 -i 
 
 ## Without an API: `--by-hand`
 
-Add `--by-hand` to the same `erase` command. It writes the pictures and the prompt to `rec_clean.pictures/`, says which file to save each edited picture as, and stops. Once those files are there, the same command finishes the job. Any editor will do that keeps the rest of the picture exactly in place. Nano Banana 3 does. Nano Banana 2.1 came close on the one chime it was tried on, and a GPT image model redrew the picture and damaged the voice; the tool warns when that happens.
+Add `--by-hand` to the same `erase` command. It writes the pictures and the prompt to `rec_clean.pictures/`, says which file to save each edited picture as, and stops with exit status 1, because there is no result yet. Once those files are there, the same command finishes the job. Any editor will do that keeps the rest of the picture exactly in place. Nano Banana 3 does. Nano Banana 2.1 came close on the one chime it was tried on, and a GPT image model redrew the picture and damaged the voice; the tool warns when that happens.
 
 ## Limits
 
