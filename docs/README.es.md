@@ -2,33 +2,38 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Español** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-Borra un sonido concreto de una grabación (una campana, un tintineo, el canto de los pájaros, unos pasos) y conserva la voz.
+Borra un sonido concreto de una grabación (los aplausos y vítores del público, un tintineo, el canto de los pájaros, unos pasos) y conserva todo lo demás.
 
 Un espectrograma muestra el sonido como una imagen. Tú describes qué aspecto tiene en esa imagen el sonido que sobra; Nano Banana 3, el modelo de imagen de Google, lo borra ahí, y la imagen editada se usa como máscara sobre la grabación original. No se genera ningún sonido y la imagen nunca se convierte de nuevo en audio: la grabación solo se atenúa donde la imagen se oscureció, y todo lo que queda fuera de los tramos que indiques sigue exactamente igual.
 
 ![Antes, después y lo que se ha quitado](../examples/check.png)
 
-*Un tintineo, añadido para esta demostración, suena sobre «We choose to go to the Moon» (Kennedy, 1962). Arriba: antes. En medio: después. Abajo: lo que se ha quitado. [Reproducir con sonido](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) o [descargar](../examples/demo.mp4).*
+*Los aplausos y vítores de «We choose to go to the Moon» (Kennedy, 1962). Están en la grabación original; no se ha añadido nada. Arriba: la grabación original. En medio: después. Abajo: lo que se ha quitado. [Reproducir con sonido](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) o [descargar](../examples/demo.mp4).*
 
 Es una skill para agentes (Claude Code y otros agentes que leen `SKILL.md`) y también una herramienta de línea de comandos.
 
 ## Para qué sirve y para qué no
 
-La puntuación indica cuánto se acerca el resultado a la grabación limpia, en dB (SI-SDR, cuanto más alto, mejor), para una voz a la que se le mezcló un sonido. Los reductores de ruido corrientes (`afftdn` de ffmpeg y el paquete de Python `noisereduce`) se usaron con el ajuste que mejor puntuación dio.
+Sirve para quitar **un solo** sonido y dejar los demás como están. Si solo quieres que quede la voz, usa un reductor de ruido para voz basado en IA, como [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): es gratuito, funciona en tu propio ordenador y quita todo menos la voz.
 
-| Sonido sobre la voz | Sin tratar | banana-audio | Mejor reductor de ruido corriente |
-|---|---|---|---|
-| Un tintineo, tres veces (el ejemplo de arriba) | 7,2 | **18,3** | 7,2 |
-| Una campana | 3,0 | **12,6** | 3,4 |
-| Una campana 6 dB más fuerte que la voz | −6,0 | **9,3** | −6,0 |
-| Canto de pájaros | 3,0 | **15,5** | 3,1 |
-| Pasos | 3,0 | **11,5** | 7,0 |
-| El tictac de un reloj | 6,0 | **8,6** | 7,0 |
-| Ruido blanco | 8,0 | 13,0 | **14,0** |
+La puntuación indica cuánto se acerca el resultado a la grabación limpia, en dB (SI-SDR, cuanto más alto, mejor), para una voz a la que se le mezcló un sonido. Los reductores de ruido clásicos (`afftdn` de ffmpeg y el paquete de Python `noisereduce`) se usaron con el ajuste que mejor puntuación dio; DeepFilterNet 3, con su configuración por defecto.
 
-Hay una sola grabación por fila, así que tómalo como orientación. Los resultados también varían un poco de una ejecución a otra: la puntuación del tintineo es la media de cuatro ejecuciones, de 18,0 a 19,1, y los archivos de `examples/` son de la ejecución de 19,1. Las demás grabaciones no están en este repositorio.
+| Grabación | Sonido sobre la voz | Sin tratar | banana-audio | Mejor reductor de ruido clásico | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| Estadio | Aplausos y vítores, tan fuertes como la voz | 1,4 | **7,0** | 4,7 | 5,5 |
+| Estadio | Un tintineo, tres veces | 7,2 | **18,3** | 7,2 | 10,8 |
+| Narración | Una campana | 3,0 | 12,6 | 3,4 | **13,7** |
+| Narración | Una campana 6 dB más fuerte que la voz | −6,0 | 9,3 | −6,0 | **11,7** |
+| Narración | Canto de pájaros | 3,0 | 15,5 | 3,1 | **17,3** |
+| Narración | Pasos | 3,0 | 11,5 | 7,0 | **17,4** |
+| Narración | El tictac de un reloj | 6,0 | 8,6 | 7,0 | **11,6** |
+| Narración | Ruido blanco | 8,0 | 13,0 | 14,0 | **14,5** |
 
-No es la herramienta adecuada para un siseo uniforme (usa un reductor de ruido), para música u otras personas hablando por debajo de la voz (usa un separador de stems) ni para añadir o restaurar sonido: cuando se le pidió rellenar un hueco, el modelo dibujó palabras que nadie había dicho. No se ha probado con multitudes, varios hablantes, sirenas ni viento.
+La grabación del estadio (el discurso de Kennedy) tiene un sonido de ambiente que debe conservarse. DeepFilterNet también lo quita: entre las palabras baja de −37 a −88 dB, mientras que banana-audio lo deja como está. La narración no tiene nada detrás de la voz, y ahí DeepFilterNet gana siempre.
+
+En la fila de los aplausos, el ruido del público de otros momentos del discurso se superpuso a tres fragmentos sin él, y cada uno se limpió tres veces; la puntuación es la media. Las demás filas son de una sola grabación cada una, así que tómalas como orientación. Los resultados también varían un poco de una ejecución a otra: la puntuación del tintineo es la media de cuatro ejecuciones, de 18,0 a 19,1. Los archivos del tintineo están en [`examples/`](../examples); la narración no está en este repositorio.
+
+Tampoco es la herramienta adecuada para quitar música o voces de otras personas por debajo de la voz (usa un separador de stems) ni para añadir o restaurar sonido: cuando se le pidió rellenar un hueco, el modelo dibujó palabras que nadie había dicho. No se ha probado con varios hablantes, sirenas ni viento.
 
 ## Instalación
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-Esa es la carpeta de skills de Claude Code; otros agentes tienen la suya. Después, pídeselo al agente: *«Quita el tintineo de interview.wav»*. El agente mira la imagen, describe el sonido, lo borra y comprueba el resultado.
+Esa es la carpeta de skills de Claude Code; otros agentes tienen la suya. Después, pídeselo al agente: *«Quita los aplausos de speech.wav»*. El agente mira la imagen, describe el sonido, lo borra y comprueba el resultado.
 
 ## En la línea de comandos
 
@@ -47,17 +52,18 @@ Esa es la carpeta de skills de Claude Code; otros agentes tienen la suya. Despu�
 cd ~/.claude/skills/banana-audio
 
 # 1. ¿Dónde está el sonido y qué aspecto tiene?
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Borrarlo: un --at por cada tramo
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Obtienes `clean.wav`, `clean.removed.wav` con el sonido que se ha quitado y una imagen por tramo con BEFORE (antes), AFTER (después) y REMOVED (lo quitado). Si en REMOVED aparece la voz, la edición se ha llevado parte de ella.
+
+Donde el sonido que sobra está solo, como un aplauso largo entre dos frases, escribe `--silence START:END` en lugar de `--at`. Ese tramo queda en silencio sin pasar por el modelo: no cuesta nada, y el modelo no puede llenarlo con una voz que nunca existió.
 
 **Todo depende de la descripción.** «Quita los pájaros» no hizo nada (3,0 → 3,1 dB); en cambio, bastó con describir la forma de sus trazos y a qué altura aparecen para que desaparecieran (→ 15,6 dB; en este caso se tenía delante la imagen de la grabación limpia al describirlos). [SKILL.md](../SKILL.md) explica qué aspecto tienen los sonidos habituales. Escribe la descripción en inglés: aquí todo se probó así.
 
@@ -72,7 +78,7 @@ Obtienes `clean.wav`, `clean.removed.wav` con el sonido que se ha quitado y una 
 
 `GOOGLE_API_KEY` solo se lee si `GEMINI_API_KEY` no está definida.
 
-- **Coste:** unos 6 centavos de dólar por imagen con los [precios](https://ai.google.dev/gemini-api/docs/pricing) de Google de diciembre de 2026. Cada imagen se edita dos veces y se promedia, así que un tramo corto cuesta unos 12 centavos. Si una ejecución se interrumpe, las imágenes terminadas se conservan y la siguiente continúa a partir de ellas.
+- **Coste:** unos 6 centavos de dólar por imagen con los [precios](https://ai.google.dev/gemini-api/docs/pricing) de Google de diciembre de 2026. Cada imagen se edita dos veces y se promedian los dos resultados, así que un tramo corto cuesta unos 12 centavos, y el ejemplo de arriba, 24. Si una ejecución se interrumpe, las imágenes terminadas se conservan y la siguiente continúa a partir de ellas.
 - **Privacidad:** una imagen muestra 8,2 segundos de tu grabación, y un espectrograma puede volver a convertirse en habla comprensible. No envíes lo que no puedas compartir.
 - **Probado** en Linux, a través de Vertex AI y de un gateway. Para la API de Gemini directa no había una clave válida a mano: el servidor de Google acepta el formato de la petición, y el resto de esa vía se probó con un servidor simulado.
 - **Otros modelos:** en el más difícil de los tres tintineos (9,8 dB sin tratar, de 17 a 19 con Nano Banana 3), un intento con Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) dio 15,0. Una edición hecha con un modelo de imagen GPT dio 4,0: redibujó la imagen y dañó la voz. La herramienta avisa cuando eso ocurre.
@@ -92,5 +98,5 @@ También se puede convertir la propia imagen editada de nuevo en sonido, pero en
 ## Créditos
 
 - La idea es de [rikard_io](https://x.com/rikard_io/status/2130413584966365362): «¿Se puede usar Nano Banana 3 para editar audio? ¡Sí! ¿Se debería? Probablemente no».
-- El discurso es de [dominio público](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) (Biblioteca Presidencial John F. Kennedy). El tintineo es [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/), de Qvantor, CC0; se mezcló para este ejemplo.
+- El discurso es de dominio público: el [sonido](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) es de la Biblioteca Presidencial John F. Kennedy y la [película](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv) que aparece en la demostración, de la NASA. El tintineo es [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/), de Qvantor, CC0; se mezcló para el segundo ejemplo. El plátano de la demostración es de [Noto Emoji](https://github.com/googlefonts/noto-emoji), de Google.
 - Proyecto no afiliado a Google. [Licencia MIT](../LICENSE).

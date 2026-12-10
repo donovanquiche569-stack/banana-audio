@@ -2,33 +2,38 @@
 
 **English** · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Português](docs/README.pt-BR.md) · [Русский](docs/README.ru.md)
 
-Erase one particular sound from a recording (a bell, a chime, bird calls, footsteps) and keep the voice.
+Erase one particular sound from a recording (applause and cheering, a chime, bird calls, footsteps) and keep everything else.
 
 A spectrogram shows sound as a picture. You say what the unwanted sound looks like in that picture, Google's image model Nano Banana 3 erases it there, and the edited picture is then used as a mask on your original recording. No sound is generated, and the picture is never turned back into audio: the recording is only turned down where the picture went dark, and everything outside the spans you name stays exactly as it was.
 
 ![Before, after, and what was removed](examples/check.png)
 
-*A chime, mixed in for this demo, rings over "We choose to go to the Moon" (Kennedy, 1962). Top: with the chime. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) or [download it](examples/demo.mp4).*
+*The applause and cheering in Kennedy's "We choose to go to the Moon" (1962). They are in the original recording; nothing was mixed in. Top: as recorded. Middle: after. Bottom: what was taken out. [Play it with sound](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) or [download it](examples/demo.mp4).*
 
 It is an agent skill (for Claude Code and other agents that read `SKILL.md`) and a plain command-line tool.
 
 ## What it is good for
 
-The scores say how close the result is to the clean recording, in dB (SI-SDR, higher is better), for a voice with a sound mixed in. The ordinary denoisers (ffmpeg's `afftdn` and the Python package `noisereduce`) ran at the setting that scored best.
+Taking out **one** sound and leaving the others alone. If only the voice should be left, use an AI speech denoiser such as [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): it is free, runs on your own machine, and takes out everything but the voice.
 
-| Sound over the voice | Untouched | banana-audio | Best ordinary denoiser |
-|---|---|---|---|
-| A chime, three times (the example above) | 7.2 | **18.3** | 7.2 |
-| A bell | 3.0 | **12.6** | 3.4 |
-| A bell 6 dB louder than the voice | −6.0 | **9.3** | −6.0 |
-| Bird calls | 3.0 | **15.5** | 3.1 |
-| Footsteps | 3.0 | **11.5** | 7.0 |
-| A ticking clock | 6.0 | **8.6** | 7.0 |
-| White noise | 8.0 | 13.0 | **14.0** |
+The scores say how close the result is to the clean recording, in dB (SI-SDR, higher is better), for a voice with a sound mixed in. The classic denoisers (ffmpeg's `afftdn` and the Python package `noisereduce`) ran at the setting that scored best, DeepFilterNet 3 at its default.
 
-One recording per row, so take them as a rough guide. Runs differ a little, too: the chime's score is the mean of four runs, from 18.0 to 19.1, and the files in `examples/` are from the 19.1 run. The other recordings are not in this repository.
+| Recording | Sound over the voice | Untouched | banana-audio | Best classic denoiser | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| Stadium | A crowd clapping and cheering, as loud as the voice | 1.4 | **7.0** | 4.7 | 5.5 |
+| Stadium | A chime, three times | 7.2 | **18.3** | 7.2 | 10.8 |
+| Narration | A bell | 3.0 | 12.6 | 3.4 | **13.7** |
+| Narration | A bell 6 dB louder than the voice | −6.0 | 9.3 | −6.0 | **11.7** |
+| Narration | Bird calls | 3.0 | 15.5 | 3.1 | **17.3** |
+| Narration | Footsteps | 3.0 | 11.5 | 7.0 | **17.4** |
+| Narration | A ticking clock | 6.0 | 8.6 | 7.0 | **11.6** |
+| Narration | White noise | 8.0 | 13.0 | 14.0 | **14.5** |
 
-It is the wrong tool for an even hiss (use a denoiser), for music or other people's talk under a voice (use a stem separator), and for adding or restoring a sound: when asked to fill a gap, the model drew speech that was never said. Crowds, several speakers, sirens and wind are untested.
+The stadium recording (Kennedy's speech) has a background that is meant to stay. DeepFilterNet takes it out as well: between the words it falls from −37 to −88 dB, while banana-audio leaves it as it is. The narration has nothing behind the voice, and there DeepFilterNet is ahead every time.
+
+For the crowd, noise from other moments of the speech was laid over three stretches without any, and each was cleaned three times; the score is the mean. The other rows are one recording each, so take them as a rough guide. Runs differ a little, too: the chime's score is the mean of four runs, from 18.0 to 19.1. The chime's files are in [`examples/`](examples), the narration is not in this repository.
+
+It is also the wrong tool for music or other people's talk under a voice (use a stem separator), and for adding or restoring a sound: when asked to fill a gap, the model drew speech that was never said. Several speakers, sirens and wind are untested.
 
 ## Install
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-That is the place for Claude Code; other agents have their own skills folder. Then ask for it: *"Take the chime out of interview.wav."* The agent looks at the picture, describes the sound, erases it and checks the result.
+That is the place for Claude Code; other agents have their own skills folder. Then ask for it: *"Take the applause out of speech.wav."* The agent looks at the picture, describes the sound, erases it and checks the result.
 
 ## On the command line
 
@@ -47,17 +52,18 @@ That is the place for Claude Code; other agents have their own skills folder. Th
 cd ~/.claude/skills/banana-audio
 
 # 1. Where is the sound, and what does it look like?
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Erase it: one --at for each place
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and one picture per place with BEFORE, AFTER and REMOVED. If voice shows up in REMOVED, the edit took some of it.
+
+Where the unwanted sound is alone, such as long applause between two sentences, write `--silence START:END` instead of `--at`. That stretch goes silent without the model, which costs nothing, and the model can't fill it with a voice that was never there.
 
 **The description decides everything.** "Remove the birds" did nothing (3.0 → 3.1 dB); describing their strokes and their height took them out (→ 15.6 dB; here the clean recording's picture was at hand for the description). [SKILL.md](SKILL.md) lists what common sounds look like. Write the description in English: everything here was tested that way.
 
@@ -72,7 +78,7 @@ You get `clean.wav`, `clean.removed.wav` with the sound that was taken out, and 
 
 `GOOGLE_API_KEY` is read only when `GEMINI_API_KEY` is not set.
 
-- **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents. If a run breaks off, its finished pictures are kept and the next run goes on from them.
+- **Cost:** about 6 US cents per picture at Google's [prices](https://ai.google.dev/gemini-api/docs/pricing) of December 2026. Every picture is edited twice and averaged, so one short place costs about 12 cents, and the example above 24. If a run breaks off, its finished pictures are kept and the next run goes on from them.
 - **Privacy:** a picture shows 8.2 seconds of your recording, and a spectrogram can be turned back into understandable speech. Don't send what you may not share.
 - **Tested** on Linux, through Vertex AI and through a gateway. For the plain Gemini API no valid key was at hand: Google's server accepts the request's format, and the rest of that route has been run against a stand-in server.
 - **Other models:** on the hardest of the three chimes (9.8 dB untouched, 17 to 19 with Nano Banana 3), one try with Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) gave 15.0. An edit made with a GPT image model gave 4.0: it redrew the picture and damaged the voice. The tool warns when that happens.
@@ -92,5 +98,5 @@ Turning the edited picture itself back into sound also works, but then the whole
 ## Credits
 
 - The idea is [rikard_io's](https://x.com/rikard_io/status/2130413584966365362): "Can you use Nano Banana 3 to edit audio? Yes! Should you? Probably not."
-- The speech is in the [public domain](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) (John F. Kennedy Presidential Library). The chime is [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/) by Qvantor, CC0; it was mixed in for this example.
+- The speech is in the public domain: the [sound](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) is from the John F. Kennedy Presidential Library, the [film](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv) in the demo from NASA. The chime is [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/) by Qvantor, CC0; it was mixed in for the second example. The banana in the demo is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji).
 - Not affiliated with Google. [MIT license](LICENSE).

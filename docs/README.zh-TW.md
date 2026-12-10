@@ -2,33 +2,38 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-從錄音裡只擦掉一種聲音（鈴聲、提示音、鳥叫、腳步聲），人聲保留。
+從錄音裡只擦掉一種聲音（全場的掌聲歡呼、提示音、鳥叫、腳步聲），其餘的都留著。
 
 聲音可以畫成一張圖，叫做頻譜圖。你描述要去掉的聲音在圖上長什麼樣子，Google 的圖像模型 Nano Banana 3 會把它從圖上擦掉，工具再拿改好的圖當遮罩，去壓低原始錄音。整個過程不會生成任何聲音，圖也不會被轉回聲音：只有圖上變暗的地方，原錄音才會被壓低；你指定的時段以外，一個取樣點都不動。
 
 ![處理前、處理後、被拿掉的部分](../examples/check.png)
 
-*為了示範，在甘迺迪 1962 年的「We choose to go to the Moon」這句話上混進了一串提示音。上：處理前。中：處理後。下：被拿掉的聲音。[點這裡播放](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)，或[直接下載](../examples/demo.mp4)。*
+*甘迺迪 1962 年「We choose to go to the Moon」現場的掌聲和歡呼。它們本來就在原始錄音裡，不是混進去的。上：原錄音。中：處理後。下：被拿掉的聲音。[點這裡播放](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)，或[直接下載](../examples/demo.mp4)。*
 
 它是一個 agent 技能（Claude Code，以及其他能讀 `SKILL.md` 的 agent 都能用），也可以直接當命令列工具使用。
 
 ## 適合什麼，不適合什麼
 
-分數表示結果和乾淨原聲有多接近，單位 dB（SI-SDR），越高越好。測試方法是在人聲裡混進一種聲音，再把它去掉。一般降噪用的是 ffmpeg 的 `afftdn` 和 Python 套件 `noisereduce`，取它們調到最好時的成績。
+適合**只去掉一種聲音**，其餘的原樣留著。如果只想留下人聲，用 [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) 這類 AI 語音降噪工具更合適：它免費，在自己的電腦上就能跑，除了人聲全部去掉。
 
-| 壓在人聲上的聲音 | 不處理 | banana-audio | 表現最好的一般降噪 |
-|---|---|---|---|
-| 提示音，響三次（就是上面的例子） | 7.2 | **18.3** | 7.2 |
-| 鈴聲 | 3.0 | **12.6** | 3.4 |
-| 比人聲大 6 dB 的鈴聲 | −6.0 | **9.3** | −6.0 |
-| 鳥叫 | 3.0 | **15.5** | 3.1 |
-| 腳步聲 | 3.0 | **11.5** | 7.0 |
-| 時鐘滴答聲 | 6.0 | **8.6** | 7.0 |
-| 白噪音 | 8.0 | 13.0 | **14.0** |
+分數表示結果和乾淨原聲有多接近，單位 dB（SI-SDR），越高越好。測試方法是在人聲裡混進一種聲音，再把它去掉。傳統降噪用的是 ffmpeg 的 `afftdn` 和 Python 套件 `noisereduce`，取它們調到最好時的成績；DeepFilterNet 3 用預設值。
 
-每一列只測了一段錄音，當作大致參考。同樣的指令每次結果也略有出入：提示音的分數是執行四次的平均，單次從 18.0 到 19.1，`examples/` 裡放的是 19.1 那次的檔案。其他幾段錄音沒有放進儲存庫。
+| 錄音 | 壓在人聲上的聲音 | 不處理 | banana-audio | 表現最好的傳統降噪 | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| 體育場 | 掌聲和歡呼，和人聲一樣大 | 1.4 | **7.0** | 4.7 | 5.5 |
+| 體育場 | 提示音，響三次 | 7.2 | **18.3** | 7.2 | 10.8 |
+| 旁白 | 鈴聲 | 3.0 | 12.6 | 3.4 | **13.7** |
+| 旁白 | 比人聲大 6 dB 的鈴聲 | −6.0 | 9.3 | −6.0 | **11.7** |
+| 旁白 | 鳥叫 | 3.0 | 15.5 | 3.1 | **17.3** |
+| 旁白 | 腳步聲 | 3.0 | 11.5 | 7.0 | **17.4** |
+| 旁白 | 時鐘滴答聲 | 6.0 | 8.6 | 7.0 | **11.6** |
+| 旁白 | 白噪音 | 8.0 | 13.0 | 14.0 | **14.5** |
 
-這些情況不要用它：均勻的底噪（用降噪軟體）、人聲底下的音樂或別人說話（用音源分離工具）、添加或修補聲音。讓它補一段缺失的語音，它畫出來的是沒有人說過的話。人群、多人說話、警報聲、風聲都還沒測過。
+體育場那段是甘迺迪的演講，帶著現場的環境音，這是要留下的。DeepFilterNet 把它也一起去掉了：話與話之間的環境音從 −37 dB 掉到 −88 dB，banana-audio 則原樣留著。旁白背後本來就什麼都沒有，這種情況 DeepFilterNet 每一項都領先。
+
+掌聲和歡呼那一列，是把演講裡別處的掌聲歡呼疊到三段沒有這些聲音的人聲上，每段各擦三次，取平均。其餘每一列只測了一段錄音，當作大致參考。同樣的指令每次結果也略有出入：提示音的分數是執行四次的平均，單次從 18.0 到 19.1。提示音的檔案在 [`examples/`](../examples) 裡，旁白錄音沒有放進儲存庫。
+
+這些情況也不要用它：去掉人聲底下的音樂或別人的說話聲（用音源分離工具）、加入或修補聲音。讓它補一段缺失的語音，它畫出來的是沒有人說過的話。多人說話、警報聲、風聲都還沒測過。
 
 ## 安裝
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-這是 Claude Code 的技能目錄；用別的 agent，就放到它自己的技能目錄裡。裝好後直接說：「把 interview.wav 裡的提示音去掉」。agent 會自己看圖、描述、擦除，再檢查結果。
+這是 Claude Code 的技能目錄；用別的 agent，就放到它自己的技能目錄裡。裝好後直接說：「把 speech.wav 裡的掌聲去掉」。agent 會自己看圖、描述、擦除，再檢查結果。
 
 ## 命令列用法
 
@@ -47,17 +52,18 @@ export GEMINI_API_KEY=...
 cd ~/.claude/skills/banana-audio
 
 # 1. 聲音在哪裡，長什麼樣子？
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. 擦掉它，每一處寫一個 --at
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 會得到 `clean.wav`、裝著被拿掉的聲音的 `clean.removed.wav`，以及每一處一張檢查圖，分 BEFORE（處理前）、AFTER（處理後）、REMOVED（被拿掉的）三格。REMOVED 裡如果看得到人聲的痕跡，表示人聲也被擦掉了一部分。
+
+如果某一段只有要去掉的聲音，比如兩句話之間長時間的掌聲，就把那裡的 `--at` 換成 `--silence START:END`。這一段會直接靜音，不經過模型，也不花錢；交給模型的話，它可能會在那裡畫出原本不存在的人聲。
 
 **成敗全看描述。** 只說「去掉鳥叫」完全沒用（3.0 → 3.1 dB）；說清楚鳥叫在圖上的筆畫和高度，就擦掉了（→ 15.6 dB，這次寫描述時手邊有乾淨錄音的圖）。常見聲音長什麼樣子，[SKILL.md](../SKILL.md) 裡有一張表。描述請用英文寫，這裡的測試都是用英文做的。
 
@@ -72,7 +78,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 
 沒有設定 `GEMINI_API_KEY` 時，才會去讀 `GOOGLE_API_KEY`。
 
-- **費用：** 按 Google 2026 年 12 月的[價格](https://ai.google.dev/gemini-api/docs/pricing)，每改一張圖約 6 美分。每張圖改兩遍取平均，所以一處短聲音約 12 美分。中途斷了，已改好的圖會留著，重新執行時接著用。
+- **費用：** 按 Google 2026 年 12 月的[價格](https://ai.google.dev/gemini-api/docs/pricing)，每改一張圖約 6 美分。每張圖改兩遍取平均，所以一處短聲音約 12 美分，上面的例子 24 美分。中途斷了，已改好的圖會留著，重新執行時接著用。
 - **隱私：** 每張圖包含 8.2 秒錄音，而頻譜圖可以還原成聽得懂的話。不能外流的錄音不要上傳。
 - **測過的環境：** Linux，透過 Vertex AI 和一個 gateway。直接使用 Gemini API 的方式，手邊沒有可用的 key：Google 的伺服器接受這個請求格式，其餘環節用模擬伺服器測過。
 - **換別的模型：** 在三次提示音裡最難的那處（不處理 9.8 dB，Nano Banana 3 為 17 到 19），Nano Banana 2.1（`--model gemini-nano-banana-2.1`）試了一次，得 15.0。用 GPT 圖像模型改的圖只有 4.0：它把圖重畫了一遍，傷了人聲。遇到這種情況工具會警告。
@@ -92,5 +98,5 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 ## 致謝
 
 - 想法來自 [rikard_io](https://x.com/rikard_io/status/2130413584966365362)：「能用 Nano Banana 3 編輯音訊嗎？能！應該這麼做嗎？大概不應該。」
-- 演講錄音屬於[公有領域](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)（甘迺迪總統圖書館）。提示音是 Qvantor 的 [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)，CC0，為做這個例子混進去的。
+- 演講屬於公有領域：[聲音](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)來自甘迺迪總統圖書館，示範影片裡的[影像](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv)來自 NASA。提示音是 Qvantor 的 [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)，CC0，為第二個例子混進去的。示範影片裡的香蕉來自 Google 的 [Noto Emoji](https://github.com/googlefonts/noto-emoji)。
 - 本專案與 Google 沒有隸屬關係。[MIT 授權條款](../LICENSE)。

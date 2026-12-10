@@ -21,6 +21,7 @@ import argparse
 import base64
 import hashlib
 import http.client
+import itertools
 import json
 import os
 import re
@@ -42,6 +43,7 @@ PICTURE_SECONDS = HOP * (COLS - 1) / RATE
 OVERLAP = 94  # frames that neighbouring pictures share at least (1 s)
 FLOOR = -80.0  # dB below the loudest spot of a picture; anything quieter is black
 DEEPEST = -60.0  # dB; how far a spot is turned down where the edited picture is black
+ALIKE = 0.8  # two edits of one picture that correlate less than this don't show the same sound
 MAX_SECONDS = 60.0  # per call, all spans together
 
 MODEL = "gemini-nano-banana-3"
@@ -419,6 +421,7 @@ class Span:
     frames: int
     prompt: str
     pictures: list[Picture] = field(default_factory=list)
+    silent: bool = False  # nothing to keep here: no pictures, no model
 
 
 def picture_start(start, end, total):
@@ -433,8 +436,10 @@ def window_starts(frames):
     return [round(i * (frames - COLS) / (count - 1)) for i in range(count)] if count > 1 else [0]
 
 
-def plan_span(x24, total, start, end, args, folder):
+def plan_span(x24, total, start, end, silent, args, folder):
     """Draw the pictures for one span and write each next to its prompt."""
+    if silent:
+        return Span(start, end, start, 0, "", silent=True)
     t0 = picture_start(start, end, total)
     frames = max(int(np.ceil((end - t0) * RATE / HOP)) + 1, 2)
     firsts = window_starts(frames)
@@ -483,24 +488,40 @@ def brightness_drift(edited, before):
     return 0.0
 
 
+def likeness(edits):
+    """How alike the edits of one picture are: the lowest correlation between two of them, 1 = the same.
+
+    A sound that is there comes back alike every time. What the model makes up comes out differently each time.
+    """
+    if max(edited.max() for edited in edits) < -45:
+        return 1.0  # all of them are black
+    shown = [np.clip(edited - edited.max(), -40, 0).ravel() for edited in edits]
+    shown = [(v - v.mean()) / (np.linalg.norm(v - v.mean()) + 1e-9) for v in shown]
+    return min((float(a @ b) for a, b in itertools.combinations(shown, 2)), default=1.0)
+
+
 def gain_of(span, folder, takes):
     """The gain for a span in dB (ROWS x frames) and which of its spots are loud.
 
     Also, for each edited picture, its drift and the share of loud spots that came back louder. Erasing never makes a
-    spot louder, so a high share means that the model redrew the picture.
+    spot louder, so a high share means that the model redrew the picture. And for each picture, how alike its edits are.
     """
     gain, weight = np.zeros((ROWS, span.frames)), np.zeros(span.frames)
-    loud, drifts, louder = np.zeros((ROWS, span.frames), bool), [], []
+    loud, drifts, louder, alike = np.zeros((ROWS, span.frames), bool), [], [], []
     fade = np.linspace(0, 1, OVERLAP + 2)[1:-1]
     for i, picture in enumerate(span.pictures):
         masks = []
-        for take in range(1, takes + 1):
-            edited = load_edited(edited_file(folder, picture, take))
+        edits = [load_edited(edited_file(folder, picture, take)) for take in range(1, takes + 1)]
+        alike.append(likeness(edits))
+        for edited in edits:
             drifts.append(brightness_drift(edited, picture.before))
-            change = edited - drifts[-1] - picture.before
+            change = edited - picture.before
+            # Louder than what? Where a noise covers the whole picture, the commonest change is the noise's, so look at
+            # what is still bright as well. That may only have become darker, or a redrawn part would set the standard.
+            level = max(drifts[-1], min(float(np.median(change[edited > edited.max() - 25])), 0.0))
             spots = picture.before > -45
-            louder.append(float((change[spots] > 6).mean()) if spots.any() else 0.0)
-            mask = np.where(edited <= FLOOR + 3, DEEPEST, np.clip(change, DEEPEST, 0))
+            louder.append(float((change[spots] - level > 6).mean()) if spots.any() else 0.0)
+            mask = np.where(edited <= FLOOR + 3, DEEPEST, np.clip(change - drifts[-1], DEEPEST, 0))
             masks.append(
                 np.where(picture.before <= FLOOR + 3, 0, mask)
             )  # what was black before is none of the model's doing
@@ -514,7 +535,7 @@ def gain_of(span, folder, takes):
         gain[:, here] += (np.mean(masks, 0) * ramp)[:, :n]
         weight[here] += ramp[:n]
         loud[:, here] |= picture.before[:, :n] > -30
-    return gain / weight, loud, drifts, louder
+    return gain / weight, loud, drifts, louder, alike
 
 
 def band_limit(gain, hz):
@@ -523,11 +544,28 @@ def band_limit(gain, hz):
     return gain * np.clip(np.minimum(f - hz[0], hz[1] - f) / 150 + 1, 0, 1)[:, None]
 
 
-def apply_gain(x, rate, gain, span):
-    """The span's samples with the gain applied: at full rate, in every channel, with the original phase."""
+def apply_gain(x, rate, gain, span, quiet=(False, False)):
+    """The span's samples with the gain applied: at full rate, in every channel, with the original phase.
+
+    At both ends it fades from and to the original, or to silence where `quiet` says that silence lies next to it.
+    """
+    first, last = round(span.start * rate), min(round(span.end * rate), len(x))
+    fade = min(int(0.01 * rate), (last - first) // 4)
+    blend, beside = np.ones(last - first), np.ones(last - first)
+    if first > 0:
+        blend[:fade] = np.linspace(0, 1, fade)
+    if last < len(x):
+        blend[len(blend) - fade :] = np.linspace(1, 0, fade)
+    silence = 10 ** (DEEPEST / 20)
+    if quiet[0]:
+        beside[:fade] = silence
+    if quiet[1]:
+        beside[len(beside) - fade :] = silence
+    if span.silent:
+        return (x[first:last] * (beside * (1 - blend) + silence * blend)[:, None]).astype(np.float32)
+
     n = 2 ** round(np.log2(N_FFT * rate / RATE))
     hop, lead = n // 4, 4
-    first, last = round(span.start * rate), min(round(span.end * rate), len(x))
     count = int(np.ceil((last - first) / hop)) + 1 + 2 * lead
 
     # Where each frame and each frequency of this finer grid falls on the picture's grid, read off linearly.
@@ -540,17 +578,11 @@ def apply_gain(x, rate, gain, span):
     fine = over_time[r] * (1 - part_r) + over_time[r + 1] * part_r
     fine[row > ROWS - 1] = np.median(over_time[-43:], 0)  # above the picture: follow 11-12 kHz
 
-    fade = min(int(0.01 * rate), (last - first) // 4)
-    blend = np.ones(last - first)
-    if first > 0:
-        blend[:fade] = np.linspace(0, 1, fade)
-    if last < len(x):
-        blend[len(blend) - fade :] = np.linspace(1, 0, fade)
     out = np.empty((last - first, x.shape[1]), np.float32)
     for channel in range(x.shape[1]):
         spectra = stft(x[:, channel], n, hop, first - lead * hop, count) * 10 ** (fine / 20)
         turned_down = istft(spectra, n, hop)[lead * hop + n // 2 :][: last - first]
-        out[:, channel] = x[first:last, channel] * (1 - blend) + turned_down * blend
+        out[:, channel] = x[first:last, channel] * beside * (1 - blend) + turned_down * blend
     return out
 
 
@@ -675,30 +707,49 @@ def cmd_erase(args):
     rate, channels = probe(source)
     x, x24 = decode(source, rate, channels), decode(source, RATE, channels)
     total = len(x) / rate
-    if not args.at and total > PICTURE_SECONDS:
-        sys.exit(
-            f"the recording is {total:.1f} s long; say where the sound is with --at START:END (once for each place)"
-        )
-    if any(end is None for _, end in args.at or []):
-        sys.exit("--at needs a start and an end here, e.g. --at 7:8.4")
-    asked = sorted((max(s, 0.0), min(e, total)) for s, e in args.at or [(0.0, total)])
-    if any(e - s < 0.1 for s, e in asked) or any(a[1] > b[0] for a, b in zip(asked, asked[1:])):
-        sys.exit(f"the spans have to lie inside the recording ({total:.2f} s) and must not overlap: {asked}")
-    if sum(e - s for s, e in asked) > MAX_SECONDS:
+    edit, silence = args.at or [], args.silence or []
+    if not edit and not silence:
+        if total > PICTURE_SECONDS:
+            sys.exit(
+                f"the recording is {total:.1f} s long; say where the sound is with --at START:END (once for each place)"
+            )
+        edit = [(0.0, total)]
+    if any(end is None for _, end in edit + silence):
+        sys.exit("--at and --silence need a start and an end here, e.g. --at 7:8.4")
+    if edit and not args.what:
+        sys.exit("say how the unwanted sound looks in the picture with --what")
+    # `look` rounds the length, so an end that is all but the end of the recording means the end.
+    asked = sorted(
+        (0.0 if s < 0.05 else s, total if e > total - 0.05 else e, kind is silence)
+        for kind in (edit, silence)
+        for s, e in kind
+    )
+    if any(e - s < 0.1 for s, e, _ in asked) or any(a[1] > b[0] for a, b in itertools.pairwise(asked)):
+        spans = ", ".join(f"{s:g}:{e:g}" for s, e, _ in asked)
+        sys.exit(f"the spans have to lie inside the recording ({total:.2f} s) and must not overlap: {spans}")
+    if sum(e - s for s, e, silent in asked if not silent) > MAX_SECONDS:
         sys.exit(f"at most {MAX_SECONDS:.0f} s per call; erase only where the sound is")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     folder = Path(args.pictures) if args.pictures else out.with_suffix(".pictures")
     folder.mkdir(parents=True, exist_ok=True)
-    spans = [plan_span(x24, total, s, e, args, folder) for s, e in asked]
+    spans = [plan_span(x24, total, *span, args, folder) for span in asked]
     get_edits(spans, folder, args)
 
     kept, removed, notes, done = [], [], [], 0
-    for span in spans:
-        gain, loud, drifts, louder = gain_of(span, folder, args.takes)
+    for k, span in enumerate(spans):
+        # Where two spans touch and one of them is silent, the other must not fade back to the original in between.
+        before, after = (spans[i] if 0 <= i < len(spans) else None for i in (k - 1, k + 1))
+        quiet = (
+            before is not None and before.end >= span.start - 1e-6 and (before.silent or span.silent),
+            after is not None and after.start <= span.end + 1e-6 and (after.silent or span.silent),
+        )
+        gain = None
+        if not span.silent:
+            gain, loud, drifts, louder, alike = gain_of(span, folder, args.takes)
         now = np.arange(span.frames) * HOP / RATE + span.t0
         here = (now >= span.start) & (now <= span.end)
-        if args.hz:
+        if args.hz and not span.silent:
             limited = band_limit(gain, args.hz)
             all_of_it, outside = (float(-(g * loud)[:, here].sum()) for g in (gain, gain - limited))
             if outside > 0.15 * all_of_it:
@@ -708,12 +759,15 @@ def cmd_erase(args):
                     "If the sound reaches there, widen it."
                 )
             gain = limited
-        new = apply_gain(x, rate, gain, span)
+        new = apply_gain(x, rate, gain, span, quiet)
         i, j = round(span.start * rate), round(span.start * rate) + len(new)
         old = x[i:j]
         kept += [x[done:i], new]
         removed += [np.zeros((i - done, channels), np.float32), old - new]
         done = j
+        if span.silent:
+            print(f"{span.start:.2f}-{span.end:.2f} s  silenced")
+            continue
 
         spots = gain[:, here][loud[:, here]]
         changed = 100 * float((spots < -6).mean()) if spots.size else 0.0
@@ -733,11 +787,17 @@ def cmd_erase(args):
                 f"{span.start:g} s: little of the loud part changed. Right for a faint or small sound. If AFTER still "
                 "shows it, describe its strokes and their place more exactly."
             )
+        if min(alike) < ALIKE:
+            notes.append(
+                f"{span.start:g} s: the edits of one picture don't show the same sound, so the model made some of it up. "
+                "Look for lines in AFTER that BEFORE doesn't have. Where the unwanted sound is alone and there is "
+                "nothing to keep, use --silence START:END instead of --at."
+            )
         if min(drifts) < -5:
             notes.append(
-                f"{span.start:g} s: one edit came back {-min(drifts):.0f} dB darker all over. That is corrected for, but "
-                "compare the kept sound in AFTER with BEFORE; a new run may do better. For an even hiss, use ffmpeg's "
-                "afftdn instead."
+                f"{span.start:g} s: one edit came back {-min(drifts):.0f} dB darker all over, as happens when a noise "
+                "fills the picture. The correction for that can let some of the noise back in: look in AFTER for a rest "
+                "of it around the kept sound. (Only an even hiss? Then a denoiser does better, e.g. ffmpeg's afftdn.)"
             )
     kept.append(x[done:])
     removed.append(np.zeros((len(x) - done, channels), np.float32))
@@ -789,7 +849,15 @@ def main():
         help=f"where the sound is, in seconds; once for each place, at most {MAX_SECONDS:.0f} s together. "
         f"Not needed if the recording is no longer than {PICTURE_SECONDS:.1f} s",
     )
-    erase.add_argument("--what", required=True, help="how the unwanted sound LOOKS in the picture")
+    erase.add_argument(
+        "--silence",
+        type=parse_span,
+        action="append",
+        metavar="S:E",
+        help="where the unwanted sound is alone and there is nothing to keep: silence it, without the model. "
+        "May touch a span of --at",
+    )
+    erase.add_argument("--what", help="how the unwanted sound LOOKS in the picture; needed unless all is --silence")
     erase.add_argument(
         "--keep",
         default="stacks of thin lines near the bottom that bend and slope (the voice), "

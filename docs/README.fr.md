@@ -2,33 +2,38 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-Effacez un son précis d'un enregistrement (une cloche, un carillon, des chants d'oiseaux, des pas) et gardez la voix.
+Effacez un son précis d'un enregistrement (les applaudissements et acclamations d'une foule, un carillon, des chants d'oiseaux, des pas) et gardez tout le reste.
 
 Un spectrogramme montre le son sous forme d'image. Vous décrivez à quoi ressemble le son indésirable dans cette image ; le modèle d'image de Google, Nano Banana 3, l'y efface, puis l'image modifiée sert de masque sur l'enregistrement d'origine. Aucun son n'est généré et l'image n'est jamais reconvertie en audio : l'enregistrement est seulement atténué là où l'image s'est assombrie, et tout ce qui se trouve hors des passages indiqués reste exactement tel quel.
 
 ![Avant, après et ce qui a été retiré](../examples/check.png)
 
-*Un carillon, ajouté pour cette démonstration, sonne sur « We choose to go to the Moon » (Kennedy, 1962). En haut : avant. Au milieu : après. En bas : ce qui a été retiré. [Écouter](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) ou [télécharger](../examples/demo.mp4).*
+*Les applaudissements et acclamations pendant « We choose to go to the Moon » (Kennedy, 1962). Ils sont dans l'enregistrement d'origine ; rien n'a été ajouté. En haut : l'enregistrement d'origine. Au milieu : après. En bas : ce qui a été retiré. [Écouter](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) ou [télécharger](../examples/demo.mp4).*
 
 C'est à la fois une skill pour agents (Claude Code et les autres agents qui lisent `SKILL.md`) et un simple outil en ligne de commande.
 
 ## Ce qu'il fait bien et ce qu'il ne fait pas
 
-Les scores indiquent à quel point le résultat est proche de l'enregistrement propre, en dB (SI-SDR, plus c'est haut, mieux c'est), pour une voix à laquelle un son a été mélangé. Les réducteurs de bruit classiques (`afftdn` de ffmpeg et le paquet Python `noisereduce`) ont été utilisés avec le réglage qui donnait le meilleur score.
+Il sert à retirer **un seul** son en laissant les autres tels quels. Si seule la voix doit rester, prenez plutôt un débruiteur vocal par IA comme [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) : il est gratuit, tourne sur votre propre machine et retire tout sauf la voix.
 
-| Son par-dessus la voix | Sans traitement | banana-audio | Meilleur réducteur de bruit classique |
-|---|---|---|---|
-| Un carillon, trois fois (l'exemple ci-dessus) | 7,2 | **18,3** | 7,2 |
-| Une cloche | 3,0 | **12,6** | 3,4 |
-| Une cloche 6 dB plus forte que la voix | −6,0 | **9,3** | −6,0 |
-| Chants d'oiseaux | 3,0 | **15,5** | 3,1 |
-| Bruits de pas | 3,0 | **11,5** | 7,0 |
-| Tic-tac d'une horloge | 6,0 | **8,6** | 7,0 |
-| Bruit blanc | 8,0 | 13,0 | **14,0** |
+Les scores indiquent à quel point le résultat est proche de l'enregistrement propre, en dB (SI-SDR, plus c'est haut, mieux c'est), pour une voix à laquelle un son a été mélangé. Les réducteurs de bruit classiques (`afftdn` de ffmpeg et le paquet Python `noisereduce`) ont été utilisés avec le réglage qui donnait le meilleur score, DeepFilterNet 3 avec ses réglages par défaut.
 
-Il n'y a qu'un enregistrement par ligne : prenez ces chiffres comme un ordre de grandeur. Les résultats varient aussi un peu d'une exécution à l'autre : le score du carillon est la moyenne de quatre exécutions, de 18,0 à 19,1, et les fichiers de `examples/` viennent de l'exécution à 19,1. Les autres enregistrements ne sont pas dans ce dépôt.
+| Enregistrement | Son par-dessus la voix | Sans traitement | banana-audio | Meilleur réducteur de bruit classique | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| Stade | Applaudissements et acclamations, aussi forts que la voix | 1,4 | **7,0** | 4,7 | 5,5 |
+| Stade | Un carillon, trois fois | 7,2 | **18,3** | 7,2 | 10,8 |
+| Narration | Une cloche | 3,0 | 12,6 | 3,4 | **13,7** |
+| Narration | Une cloche 6 dB plus forte que la voix | −6,0 | 9,3 | −6,0 | **11,7** |
+| Narration | Chants d'oiseaux | 3,0 | 15,5 | 3,1 | **17,3** |
+| Narration | Bruits de pas | 3,0 | 11,5 | 7,0 | **17,4** |
+| Narration | Tic-tac d'une horloge | 6,0 | 8,6 | 7,0 | **11,6** |
+| Narration | Bruit blanc | 8,0 | 13,0 | 14,0 | **14,5** |
 
-Ce n'est pas le bon outil pour un souffle régulier (prenez un réducteur de bruit), pour de la musique ou d'autres voix en arrière-plan (prenez un outil de séparation de sources), ni pour ajouter ou restaurer un son : quand on lui a demandé de combler un trou, le modèle a dessiné des paroles que personne n'avait prononcées. Foules, locuteurs multiples, sirènes et vent n'ont pas été testés.
+L'enregistrement du stade (le discours de Kennedy) a un son d'ambiance qui doit rester. DeepFilterNet le retire aussi : entre les mots, il passe de −37 à −88 dB, alors que banana-audio le laisse tel quel. La narration n'a rien derrière la voix, et là, DeepFilterNet est toujours devant.
+
+Pour la foule, du bruit pris à d'autres moments du discours a été superposé à trois passages qui n'en avaient pas, et chacun a été nettoyé trois fois ; le score est la moyenne. Les autres lignes reposent sur un seul enregistrement chacune : prenez-les à titre indicatif. Les résultats varient aussi un peu d'une exécution à l'autre : le score du carillon est la moyenne de quatre exécutions, de 18,0 à 19,1. Les fichiers du carillon sont dans [`examples/`](../examples) ; la narration n'est pas dans ce dépôt.
+
+Ce n'est pas non plus le bon outil pour retirer de la musique ou d'autres voix en arrière-plan (prenez un outil de séparation de sources), ni pour ajouter ou restaurer un son : quand on lui a demandé de combler un trou, le modèle a dessiné des paroles que personne n'avait prononcées. Locuteurs multiples, sirènes et vent n'ont pas été testés.
 
 ## Installation
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-C'est le dossier de skills de Claude Code ; les autres agents ont le leur. Demandez ensuite : *« Enlève le carillon du fichier interview.wav. »* L'agent regarde l'image, décrit le son, l'efface et vérifie le résultat.
+C'est le dossier de skills de Claude Code ; les autres agents ont le leur. Demandez ensuite : *« Enlève les applaudissements du fichier speech.wav. »* L'agent regarde l'image, décrit le son, l'efface et vérifie le résultat.
 
 ## En ligne de commande
 
@@ -47,17 +52,18 @@ C'est le dossier de skills de Claude Code ; les autres agents ont le leur. Deman
 cd ~/.claude/skills/banana-audio
 
 # 1. Où est le son, et à quoi ressemble-t-il ?
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. L'effacer : un --at par passage
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Vous obtenez `clean.wav`, `clean.removed.wav` avec le son retiré, et une image par passage avec BEFORE (avant), AFTER (après) et REMOVED (ce qui a été retiré). Si la voix apparaît dans REMOVED, la retouche en a emporté une partie.
+
+Là où le son indésirable est seul, par exemple de longs applaudissements entre deux phrases, écrivez `--silence START:END` au lieu de `--at`. Ce passage devient silencieux sans passer par le modèle : cela ne coûte rien, et le modèle ne peut pas y dessiner une voix qui n'a jamais existé.
 
 **Tout dépend de la description.** « Enlève les oiseaux » n'a rien changé (3,0 → 3,1 dB) ; décrire leurs traits et leur hauteur les a fait disparaître (→ 15,6 dB ; dans ce cas, on avait l'image de l'enregistrement propre sous les yeux pour rédiger la description). [SKILL.md](../SKILL.md) indique à quoi ressemblent les sons courants. Écrivez la description en anglais : ici, tout a été testé ainsi.
 
@@ -72,7 +78,7 @@ Vous obtenez `clean.wav`, `clean.removed.wav` avec le son retiré, et une image 
 
 `GOOGLE_API_KEY` n'est lue que si `GEMINI_API_KEY` n'est pas définie.
 
-- **Coût :** environ 6 cents américains par image aux [tarifs](https://ai.google.dev/gemini-api/docs/pricing) de Google de décembre 2026. Chaque image est modifiée deux fois et la moyenne est retenue, soit environ 12 cents pour un court passage. Si une exécution s'interrompt, les images terminées sont conservées et la suivante repart de là.
+- **Coût :** environ 6 cents américains par image aux [tarifs](https://ai.google.dev/gemini-api/docs/pricing) de Google de décembre 2026. Chaque image est modifiée deux fois et la moyenne est retenue, soit environ 12 cents pour un court passage et 24 pour l'exemple ci-dessus. Si une exécution s'interrompt, les images terminées sont conservées et la suivante repart de là.
 - **Confidentialité :** une image montre 8,2 secondes de votre enregistrement, et un spectrogramme peut être reconverti en parole compréhensible. N'envoyez pas ce que vous ne pouvez pas partager.
 - **Testé** sous Linux, via Vertex AI et via une passerelle. Pour l'API Gemini directe, aucune clé valide n'était disponible : le serveur de Google accepte le format de la requête, et le reste de ce chemin a été testé avec un serveur factice.
 - **Autres modèles :** sur le plus difficile des trois carillons (9,8 dB sans traitement, 17 à 19 avec Nano Banana 3), un essai avec Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) a donné 15,0. Une retouche faite avec un modèle d'image GPT a donné 4,0 : il a redessiné l'image et abîmé la voix. L'outil avertit quand cela arrive.
@@ -92,5 +98,5 @@ On peut aussi reconvertir l'image modifiée elle-même en son, mais alors tout l
 ## Crédits
 
 - L'idée vient de [rikard_io](https://x.com/rikard_io/status/2130413584966365362) : « Peut-on utiliser Nano Banana 3 pour modifier de l'audio ? Oui ! Faut-il le faire ? Probablement pas. »
-- Le discours est dans le [domaine public](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) (bibliothèque présidentielle John F. Kennedy). Le carillon est [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/) de Qvantor, CC0 ; il a été ajouté pour cet exemple.
+- Le discours est dans le domaine public : le [son](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) vient de la bibliothèque présidentielle John F. Kennedy, et le [film](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv) utilisé dans la démonstration, de la NASA. Le carillon est [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/) de Qvantor, CC0 ; il a été ajouté pour le second exemple. La banane de la démonstration vient de [Noto Emoji](https://github.com/googlefonts/noto-emoji), de Google.
 - Projet non affilié à Google. [Licence MIT](../LICENSE).

@@ -288,6 +288,84 @@ def test_api(folder):
     assert tool.endpoint("https://host/gemini", "m") == "https://host/gemini/v1beta/models/m:generateContent"
 
 
+def test_noise_everywhere(folder):
+    """A crowd fills the whole picture. It comes back about 14 dB darker, the voice 5 dB: an edit, not a redraw."""
+    rng = np.random.default_rng(1)
+    before = rng.normal(-30, 3, (tool.ROWS, tool.COLS))
+    voice, new = np.zeros_like(before, bool), np.zeros_like(before, bool)
+    voice[10:122:4, 100:500] = new[12:124:4, 100:500] = True
+    before[voice] = -5
+    edit = np.where(voice, before + rng.normal(-5, 3, before.shape), before + rng.normal(-14, 6, before.shape))
+    for name, after, redrawn in (("edit", edit, False), ("redraw", np.where(new, -10, edit), True)):
+        tool.save_png(folder / f"{name}.edit1.png", np.repeat(np.repeat(tool.to_grey(after), 2, 0), 2, 1))
+        span = tool.Span(0.0, 8.0, 0.0, tool.COLS, "", [tool.Picture(0, before, name)])
+        gain, _, drifts, louder, _ = tool.gain_of(span, folder, 1)
+        assert drifts[0] < -10, "here the commonest change is the crowd's"
+        assert gain[voice].mean() > -1, "the voice must not be turned down"
+        assert (louder[0] > 0.02) == redrawn, (name, louder)
+    print("  noise over the whole picture: an edit passes, lines drawn anew are reported")
+
+
+def test_silence(folder):
+    """Where there is nothing to keep, no model is asked, and the silence runs into a neighbouring span without a gap."""
+    rate, (a, b) = 48000, BURSTS[0]
+    source, out = folder / "s.wav", folder / "s_clean.wav"
+    tool.write_wav(source, [recording(rate, 2)], rate)
+    key = {name: os.environ.pop(name, None) for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
+    printed, stopped = call("erase", source, "-o", out, "--silence", f"{a}:{b}")
+    os.environ.update({name: value for name, value in key.items() if value})
+    assert stopped is None and "silenced" in printed and "NOTE" not in printed, (printed, stopped)
+    assert not out.with_suffix(".pictures").exists()
+
+    def parts(path):
+        return [tool.decode(p, rate, 2).astype(float) for p in (source, path, path.with_suffix(".removed.wav"))]
+
+    i, j = int(a * rate), int(b * rate)
+    before, after, removed = parts(out)
+    assert np.abs(after + removed - before).max() < 1e-6
+    assert np.abs(after - before)[np.r_[: i - 1, j + 1 : len(before)]].max() < 2e-7, "only the span may change"
+    drop = level(after[i + 600 : j - 600]) - level(before[i + 600 : j - 600])
+    assert abs(drop - tool.DEEPEST) < 0.5, drop
+
+    call("erase", source, "-o", out, "--silence", "0.02:0.5", "--silence", "19.5:19.98")
+    before, after, _ = parts(out)
+    for edge in (slice(0, 240), slice(-240, None)):
+        assert level(after[edge]) - level(before[edge]) < -59, "the first and the last moment belong to it"
+
+    joint = folder / "joint.wav"
+    args = ["erase", source, "-o", joint, "--silence", f"{a}:4.6", "--at", f"4.6:{b}", "--what", "x", "--by-hand"]
+    call(*args)
+    for picture in joint.with_suffix(".pictures").glob("*.png"):
+        edited = paint(picture.read_bytes(), float(picture.name.split("s-")[0]))
+        picture.with_name(picture.name[:-4] + ".edit1.jpg").write_bytes(edited)
+    _, stopped = call(*args)
+    assert stopped is None, stopped
+    before, after, _ = parts(joint)
+    window = np.hanning(960)[:, None]
+    for middle in (4.59, 4.60, 4.61):  # the burst must not flare up where the two spans meet
+        k = int(middle * rate) - 480
+        old, new = (level(band(x[k : k + 960] * window, rate, 3200, 4800)) for x in (before, after))
+        assert new - old < -30, f"{new - old:.0f} dB at {middle} s"
+    print(f"  silenced without a model: {drop:.0f} dB, and no gap towards the span next to it")
+
+
+def test_made_up(folder):
+    """Two edits that show different lines can't both be right."""
+    rng = np.random.default_rng(1)
+    edits = []
+    for _ in range(2):
+        edit = np.full((tool.ROWS, tool.COLS), tool.FLOOR)
+        for start in range(0, 700, 70):
+            edit[rng.integers(8, 14) * np.arange(1, 9), start : start + 60] = -10
+        edits.append(edit)
+    same = edits[0] + rng.normal(-4, 2, edits[0].shape)
+    black = np.full_like(same, tool.FLOOR)
+    assert tool.likeness([edits[0], same]) > tool.ALIKE > 0.5 > tool.likeness(edits)
+    assert tool.likeness([edits[0], black]) < tool.ALIKE, "a sound that only one edit shows"
+    assert tool.likeness([black, black]) == tool.likeness([edits[0]]) == 1
+    print("  edits that contradict each other are noticed")
+
+
 def test_refusals(folder):
     source = folder / "r.wav"
     tool.write_wav(source, [recording(48000, 1)], 48000)
@@ -299,9 +377,13 @@ def test_refusals(folder):
         (["-o", out, "--at", "4:6", "--at", "5:7"], "must not overlap"),
         (["-o", out, "--at", "30:31"], "inside the recording"),
         (["-o", out, "--at", "4"], "a start and an end"),
+        (["-o", out, "--silence", "4"], "a start and an end"),
+        (["-o", out, "--at", "4:6", "--silence", "5:7"], "must not overlap"),
     ):
         printed, stopped = call("erase", source, "--what", "x", *extra)
         assert stopped and words in stopped, (extra, stopped)
+    _, stopped = call("erase", source, "-o", out, "--at", "4:5")
+    assert "--what" in stopped, stopped
     square = folder / "r_clean.pictures"
     call("erase", source, "-o", out, "--what", "x", "--at", "4:5", "--by-hand")
     picture = next(square.glob("*.png"))
@@ -315,7 +397,7 @@ def test_refusals(folder):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as name:
-        for test in (test_by_hand, test_api, test_refusals):
+        for test in (test_by_hand, test_api, test_silence, test_made_up, test_noise_everywhere, test_refusals):
             print(test.__name__)
             test(Path(name))
     print("all good")

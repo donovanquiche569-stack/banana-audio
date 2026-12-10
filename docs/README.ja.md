@@ -2,33 +2,38 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-録音から特定の音だけ（ベル、チャイム、鳥の声、足音など）を消し、声は残します。
+録音から特定の音だけ（観客の拍手と歓声、チャイム、鳥の声、足音など）を消し、ほかの音はそのまま残します。
 
 スペクトログラムは、音を絵として見せるものです。消したい音がその絵の中でどう見えるかを言葉で伝えると、Google の画像モデル Nano Banana 3 が絵の上でそれを消し、編集された絵が元の録音に対するマスクになります。音は一切生成せず、絵を音に戻すこともありません。絵が暗くなったところだけ元の録音の音量を下げ、指定した区間の外は 1 サンプルも変わりません。
 
 ![処理前、処理後、取り除かれた音](../examples/check.png)
 
-*デモのために、ケネディの「We choose to go to the Moon」（1962 年）にチャイムの音を重ねました。上：処理前。中：処理後。下：取り除かれた音。[音声付きで再生](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)、または[ダウンロード](../examples/demo.mp4)。*
+*ケネディの「We choose to go to the Moon」（1962 年）に入っている拍手と歓声です。元の録音にある音で、後から重ねたものではありません。上：元の録音。中：処理後。下：取り除かれた音。[音声付きで再生](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4)、または[ダウンロード](../examples/demo.mp4)。*
 
 エージェント用のスキル（Claude Code など、`SKILL.md` を読むエージェント向け）で、単体のコマンドラインツールとしても使えます。
 
 ## 得意なこと、苦手なこと
 
-スコアは、結果がきれいな元の録音にどれだけ近いかを dB で表します（SI-SDR、高いほど良い）。声に別の音を混ぜ、それを取り除いて測りました。通常のノイズ除去は ffmpeg の `afftdn` と Python パッケージ `noisereduce` で、いずれも最も良い点が出た設定での値です。
+**1 つの音だけ**を取り除き、ほかの音をそのまま残すのが得意です。声だけを残したいなら、[DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) のような AI 音声ノイズ除去ツールを使ってください。無料で、自分のパソコンで動き、声以外をすべて取り除きます。
 
-| 声に重なった音 | 未処理 | banana-audio | 通常のノイズ除去（最良） |
-|---|---|---|---|
-| チャイム、3 回（上の例） | 7.2 | **18.3** | 7.2 |
-| ベル | 3.0 | **12.6** | 3.4 |
-| 声より 6 dB 大きいベル | −6.0 | **9.3** | −6.0 |
-| 鳥の声 | 3.0 | **15.5** | 3.1 |
-| 足音 | 3.0 | **11.5** | 7.0 |
-| 時計の秒針の音 | 6.0 | **8.6** | 7.0 |
-| ホワイトノイズ | 8.0 | 13.0 | **14.0** |
+スコアは、結果がきれいな元の録音にどれだけ近いかを dB で表します（SI-SDR、高いほど良い）。声に別の音を混ぜ、それを取り除いて測りました。従来型のノイズ除去は ffmpeg の `afftdn` と Python パッケージ `noisereduce` で、いずれも最も良い点が出た設定での値です。DeepFilterNet 3 は初期設定のままです。
 
-どの行も録音は 1 つだけなので、目安と考えてください。結果は実行ごとにも少し変わります。チャイムの点数は 4 回実行した平均で、各回は 18.0 から 19.1 でした。`examples/` のファイルは 19.1 の回のものです。それ以外の録音はこのリポジトリに含まれていません。
+| 録音 | 声に重なった音 | 未処理 | banana-audio | 従来型のノイズ除去（最良） | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| スタジアム | 声と同じくらい大きい拍手と歓声 | 1.4 | **7.0** | 4.7 | 5.5 |
+| スタジアム | チャイム、3 回 | 7.2 | **18.3** | 7.2 | 10.8 |
+| ナレーション | ベル | 3.0 | 12.6 | 3.4 | **13.7** |
+| ナレーション | 声より 6 dB 大きいベル | −6.0 | 9.3 | −6.0 | **11.7** |
+| ナレーション | 鳥の声 | 3.0 | 15.5 | 3.1 | **17.3** |
+| ナレーション | 足音 | 3.0 | 11.5 | 7.0 | **17.4** |
+| ナレーション | 時計の秒針の音 | 6.0 | 8.6 | 7.0 | **11.6** |
+| ナレーション | ホワイトノイズ | 8.0 | 13.0 | 14.0 | **14.5** |
 
-次の用途には向きません。一様なヒスノイズ（ノイズ除去ソフトを使ってください）、声の後ろの音楽や他の人の話し声（音源分離ツールを使ってください）、音の追加や修復です。欠けた部分を埋めるよう頼むと、モデルは誰も言っていない言葉を描きました。人混み、複数の話者、サイレン、風の音は試していません。
+スタジアムの録音（ケネディの演説）には、残しておきたい会場の音があります。DeepFilterNet はそれも取り除くため、言葉の合間の音は −37 dB から −88 dB まで下がります。banana-audio ではそのまま残ります。ナレーションには声のほかに何も入っておらず、こちらではどの行でも DeepFilterNet が上回ります。
+
+拍手と歓声の行は、演説の別の場面の拍手と歓声を、どちらも入っていない 3 か所に重ね、それぞれ 3 回処理した平均です。ほかの行は、それぞれ録音が 1 つだけなので、目安と考えてください。結果は実行ごとにも少し変わります。チャイムの点数は 4 回実行した平均で、各回は 18.0 から 19.1 でした。チャイムのファイルは [`examples/`](../examples) にあります。ナレーションの録音はこのリポジトリに含まれていません。
+
+声の後ろの音楽や他の人の話し声を取り除くこと（音源分離ツールを使ってください）や、音の追加や修復にも向きません。欠けた部分を埋めるよう頼むと、モデルは誰も言っていない言葉を描きました。複数の話者、サイレン、風の音は試していません。
 
 ## インストール
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-これは Claude Code のスキル用フォルダです。他のエージェントには、それぞれのスキル用フォルダがあります。あとは「interview.wav からチャイムの音を消して」と頼むだけです。エージェントが絵を見て、音を描写し、消して、結果を確認します。
+これは Claude Code のスキル用フォルダです。他のエージェントには、それぞれのスキル用フォルダがあります。あとは「speech.wav から拍手を消して」と頼むだけです。エージェントが絵を見て、音を描写し、消して、結果を確認します。
 
 ## コマンドラインで使う
 
@@ -47,17 +52,18 @@ export GEMINI_API_KEY=...
 cd ~/.claude/skills/banana-audio
 
 # 1. 音はどこにあり、どう見えるか
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. 消す（箇所ごとに --at を 1 つ）
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 `clean.wav`、取り除いた音の入った `clean.removed.wav`、そして箇所ごとに BEFORE（処理前）、AFTER（処理後）、REMOVED（取り除いた音）を並べた画像ができます。REMOVED に声が写っていたら、声の一部も削られています。
+
+消したい音だけが鳴っている区間（文と文の間の長い拍手など）には、`--at` の代わりに `--silence START:END` を使います。その区間はモデルを使わずに無音になり、費用もかかりません。モデルに任せると、そこにはなかった話し声を描いてしまうことがあります。
 
 **すべては描写しだいです。**「鳥の声を消して」だけでは何も変わりませんでしたが（3.0 → 3.1 dB）、鳴き声の線の形と高さを描写すると消えました（→ 15.6 dB。このときは、きれいな録音の絵が手元にあり、それを見ながら描写しました）。よくある音の見え方は [SKILL.md](../SKILL.md) にまとめてあります。描写は英語で書いてください。ここでのテストはすべて英語で行いました。
 
@@ -72,7 +78,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 
 `GOOGLE_API_KEY` が読まれるのは、`GEMINI_API_KEY` が設定されていないときだけです。
 
-- **費用：** 2026 年 12 月の Google の[料金](https://ai.google.dev/gemini-api/docs/pricing)で、画像 1 枚の編集につき約 6 米セントです。1 枚を 2 回編集して平均するので、短い箇所 1 つで約 12 セントになります。途中で止まっても、終わった画像は残り、次の実行はそこから続きます。
+- **費用：** 2026 年 12 月の Google の[料金](https://ai.google.dev/gemini-api/docs/pricing)で、画像 1 枚の編集につき約 6 米セントです。1 枚を 2 回編集して平均するので、短い箇所 1 つで約 12 セント、上の例では 24 セントになります。途中で止まっても、編集が済んだ画像は残り、次の実行はそこから続きます。
 - **プライバシー：** 1 枚の画像には録音 8.2 秒分が写り、スペクトログラムは聞き取れる言葉に戻せます。外に出せない録音は送らないでください。
 - **動作確認：** Linux で、Vertex AI とゲートウェイを通して確認しました。通常の Gemini API については有効なキーが手元になく、Google のサーバーがリクエストの形式を受け付けることまで確認し、残りは模擬サーバーで試しました。
 - **他のモデル：** 3 回のチャイムのうち最も難しい箇所（未処理 9.8 dB、Nano Banana 3 で 17 から 19）で、Nano Banana 2.1（`--model gemini-nano-banana-2.1`）を 1 回試したところ 15.0 でした。GPT の画像モデルで編集すると 4.0 でした。絵を描き直してしまい、声の音質を損なったためです。そうなったときはツールが警告します。
@@ -92,5 +98,5 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 ## クレジット
 
 - アイデアは [rikard_io](https://x.com/rikard_io/status/2130413584966365362) さんの投稿から：「Nano Banana 3 で音声を編集できる？ できる！ やるべき？ たぶん、やめたほうがいい。」
-- 演説は[パブリックドメイン](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)です（ジョン・F・ケネディ大統領図書館）。チャイムは Qvantor さんの [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)（CC0）で、この例のために混ぜたものです。
+- 演説はパブリックドメインです。[音声](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)はジョン・F・ケネディ大統領図書館、デモ動画の[映像](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv)は NASA のものです。チャイムは Qvantor さんの [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)（CC0）で、2 つ目の例のために混ぜたものです。デモ動画のバナナは Google の [Noto Emoji](https://github.com/googlefonts/noto-emoji) です。
 - Google とは無関係です。[MIT ライセンス](../LICENSE)。

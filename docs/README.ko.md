@@ -2,33 +2,38 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-녹음에서 특정한 소리 하나만(종소리, 차임 소리, 새소리, 발소리) 지우고 목소리는 남깁니다.
+녹음에서 특정한 소리 하나만(관중의 박수와 환호, 차임 소리, 새소리, 발소리) 지우고 나머지는 그대로 둡니다.
 
 스펙트로그램은 소리를 그림으로 보여 줍니다. 지우고 싶은 소리가 그 그림에서 어떻게 보이는지 설명하면, 구글의 이미지 모델 Nano Banana 3가 그림에서 그 소리를 지우고, 편집된 그림은 원본 녹음에 씌우는 마스크가 됩니다. 소리를 생성하지 않고, 그림을 다시 소리로 바꾸지도 않습니다. 그림이 어두워진 곳에서만 원본의 음량을 낮추며, 지정한 구간 밖은 샘플 하나도 바뀌지 않습니다.
 
 ![처리 전, 처리 후, 제거된 소리](../examples/check.png)
 
-*시연을 위해 케네디의 "We choose to go to the Moon"(1962)에 차임 소리를 섞었습니다. 위: 처리 전. 가운데: 처리 후. 아래: 제거된 소리. [소리와 함께 재생](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) 또는 [다운로드](../examples/demo.mp4).*
+*케네디의 "We choose to go to the Moon"(1962)에 담긴 박수와 환호입니다. 원래 녹음에 있던 소리이며, 따로 섞은 것이 아닙니다. 위: 원래 녹음. 가운데: 처리 후. 아래: 제거된 소리. [소리와 함께 재생](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) 또는 [다운로드](../examples/demo.mp4).*
 
 Claude Code를 비롯해 `SKILL.md`를 읽는 에이전트용 스킬이며, 명령줄 도구로도 쓸 수 있습니다.
 
 ## 잘하는 것과 못하는 것
 
-점수는 결과가 깨끗한 원본에 얼마나 가까운지를 dB로 나타냅니다(SI-SDR, 높을수록 좋음). 목소리에 다른 소리를 섞은 뒤 제거해서 측정했습니다. 일반 노이즈 제거 도구(ffmpeg의 `afftdn`과 Python 패키지 `noisereduce`)는 점수가 가장 잘 나온 설정으로 실행했습니다.
+**소리 하나만** 지우고 나머지를 그대로 두는 일에 맞습니다. 목소리만 남기고 싶다면 [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) 같은 AI 음성 노이즈 제거 도구를 쓰세요. 무료이고, 내 컴퓨터에서 돌아가며, 목소리 외의 소리를 모두 없앱니다.
 
-| 목소리에 겹친 소리 | 처리 안 함 | banana-audio | 가장 나은 일반 노이즈 제거 도구 |
-|---|---|---|---|
-| 차임 소리, 세 번(위의 예) | 7.2 | **18.3** | 7.2 |
-| 종소리 | 3.0 | **12.6** | 3.4 |
-| 목소리보다 6 dB 큰 종소리 | −6.0 | **9.3** | −6.0 |
-| 새소리 | 3.0 | **15.5** | 3.1 |
-| 발소리 | 3.0 | **11.5** | 7.0 |
-| 시계 초침 소리 | 6.0 | **8.6** | 7.0 |
-| 백색 소음 | 8.0 | 13.0 | **14.0** |
+점수는 결과가 깨끗한 원본에 얼마나 가까운지를 dB로 나타냅니다(SI-SDR, 높을수록 좋음). 목소리에 다른 소리를 섞은 뒤 제거해서 측정했습니다. 기존 방식의 노이즈 제거 도구(ffmpeg의 `afftdn`과 Python 패키지 `noisereduce`)는 점수가 가장 잘 나온 설정으로, DeepFilterNet 3는 기본 설정으로 실행했습니다.
 
-행마다 녹음이 하나뿐이니 대략적인 참고로 봐 주세요. 실행할 때마다 결과도 조금씩 다릅니다. 차임 소리의 점수는 네 번 실행한 평균이고(각각 18.0에서 19.1), `examples/`의 파일은 19.1이 나온 실행 결과입니다. 나머지 녹음은 이 저장소에 없습니다.
+| 녹음 | 목소리에 겹친 소리 | 처리 안 함 | banana-audio | 가장 나은 기존 방식 도구 | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| 경기장 | 목소리만큼 큰 박수와 환호 | 1.4 | **7.0** | 4.7 | 5.5 |
+| 경기장 | 차임 소리, 세 번 | 7.2 | **18.3** | 7.2 | 10.8 |
+| 내레이션 | 종소리 | 3.0 | 12.6 | 3.4 | **13.7** |
+| 내레이션 | 목소리보다 6 dB 큰 종소리 | −6.0 | 9.3 | −6.0 | **11.7** |
+| 내레이션 | 새소리 | 3.0 | 15.5 | 3.1 | **17.3** |
+| 내레이션 | 발소리 | 3.0 | 11.5 | 7.0 | **17.4** |
+| 내레이션 | 시계 초침 소리 | 6.0 | 8.6 | 7.0 | **11.6** |
+| 내레이션 | 백색 소음 | 8.0 | 13.0 | 14.0 | **14.5** |
 
-고르게 깔린 히스 노이즈를 없애는 일(노이즈 제거 도구를 쓰세요), 목소리 뒤의 음악이나 다른 사람의 말을 떼어 내는 일(음원 분리 도구를 쓰세요), 소리를 더하거나 복원하는 일에는 맞지 않습니다. 빈 곳을 채워 달라고 하자 모델은 아무도 한 적 없는 말을 그렸습니다. 군중, 여러 화자, 사이렌, 바람 소리는 시험하지 않았습니다.
+경기장 녹음(케네디의 연설)에는 남겨 두어야 할 현장음이 있습니다. DeepFilterNet은 그것까지 없애서, 말과 말 사이의 소리가 −37 dB에서 −88 dB로 떨어집니다. banana-audio는 그대로 둡니다. 내레이션에는 목소리 말고는 아무 소리도 없으며, 이때는 모든 항목에서 DeepFilterNet이 앞섭니다.
+
+박수와 환호의 점수는 연설의 다른 대목에 나오는 박수와 환호를 그런 소리가 없는 세 구간에 겹친 뒤, 구간마다 세 번씩 처리해서 얻은 평균입니다. 나머지 행은 행마다 녹음이 하나뿐이니 대략적인 참고로 봐 주세요. 실행할 때마다 결과도 조금씩 다릅니다. 차임 소리의 점수는 네 번 실행한 평균입니다(18.0에서 19.1 사이). 차임 소리 파일은 [`examples/`](../examples)에 있고, 내레이션 녹음은 이 저장소에 없습니다.
+
+목소리 뒤의 음악이나 다른 사람의 말을 떼어 내는 일(음원 분리 도구를 쓰세요), 소리를 더하거나 복원하는 일에도 맞지 않습니다. 빈 곳을 채워 달라고 하자 모델은 아무도 한 적 없는 말을 그렸습니다. 여러 화자, 사이렌, 바람 소리는 시험하지 않았습니다.
 
 ## 설치
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-이곳은 Claude Code의 스킬 폴더입니다. 다른 에이전트에는 각자의 스킬 폴더가 있습니다. 그런 다음 "interview.wav에서 차임 소리를 지워 줘"라고 말하면 됩니다. 에이전트가 그림을 보고, 소리를 묘사하고, 지운 뒤 결과를 확인합니다.
+이곳은 Claude Code의 스킬 폴더입니다. 다른 에이전트에는 각자의 스킬 폴더가 있습니다. 그런 다음 "speech.wav에서 박수 소리를 지워 줘"라고 말하면 됩니다. 에이전트가 그림을 보고, 소리를 묘사하고, 지운 뒤 결과를 확인합니다.
 
 ## 명령줄에서 쓰기
 
@@ -47,17 +52,18 @@ export GEMINI_API_KEY=...
 cd ~/.claude/skills/banana-audio
 
 # 1. 소리는 어디에 있고, 어떻게 보이는가?
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. 지우기: 구간마다 --at 하나
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 `clean.wav`와 제거된 소리가 담긴 `clean.removed.wav`, 그리고 구간마다 BEFORE(처리 전), AFTER(처리 후), REMOVED(제거된 소리)를 보여 주는 그림 한 장이 만들어집니다. REMOVED에 목소리가 보이면 목소리도 일부 깎인 것입니다.
+
+지우려는 소리만 있는 구간(두 문장 사이의 긴 박수 등)에는 `--at` 대신 `--silence START:END`를 쓰세요. 그 구간은 모델 없이 무음이 되고 비용도 들지 않습니다. 모델에 맡기면 아무도 내지 않은 목소리를 그려 넣을 수 있습니다.
 
 **모든 것은 묘사에 달려 있습니다.** "새소리를 지워 줘"로는 아무 변화가 없었지만(3.0 → 3.1 dB), 새소리의 획 모양과 높이를 묘사하자 지워졌습니다(→ 15.6 dB, 이때는 깨끗한 녹음의 그림을 보면서 묘사했습니다). 흔한 소리가 어떻게 보이는지는 [SKILL.md](../SKILL.md)에 정리되어 있습니다. 묘사는 영어로 쓰세요. 여기 있는 시험은 모두 영어로 했습니다.
 
@@ -72,7 +78,7 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 
 `GOOGLE_API_KEY`는 `GEMINI_API_KEY`가 없을 때만 읽습니다.
 
-- **비용:** 2026년 12월 구글 [가격](https://ai.google.dev/gemini-api/docs/pricing) 기준으로 그림 한 장 편집에 약 6센트(미국 달러)입니다. 한 장을 두 번 편집해 평균하므로 짧은 구간 하나에 약 12센트입니다. 중간에 끊겨도 끝난 그림은 남아 있고, 다음 실행이 거기서 이어집니다.
+- **비용:** 2026년 12월 구글 [가격](https://ai.google.dev/gemini-api/docs/pricing) 기준으로 그림 한 장 편집에 약 6센트(미국 달러)입니다. 한 장을 두 번 편집해 평균하므로 짧은 구간 하나에 약 12센트, 위의 예는 24센트입니다. 중간에 끊겨도 끝난 그림은 남아 있고, 다음 실행이 거기서 이어집니다.
 - **개인정보:** 그림 한 장에는 녹음 8.2초가 담기며, 스펙트로그램은 알아들을 수 있는 말로 되돌릴 수 있습니다. 공유하면 안 되는 녹음은 보내지 마세요.
 - **시험한 환경:** Linux에서 Vertex AI와 게이트웨이를 통해 시험했습니다. 일반 Gemini API는 쓸 수 있는 키가 없어, 구글 서버가 요청 형식을 받아들이는 것까지 확인했고 나머지는 모의 서버로 시험했습니다.
 - **다른 모델:** 세 번의 차임 소리 중 가장 어려운 곳(처리 안 함 9.8 dB, Nano Banana 3는 17에서 19)에서 Nano Banana 2.1(`--model gemini-nano-banana-2.1`)은 한 번 시도해 15.0이 나왔습니다. GPT 이미지 모델로 편집한 결과는 4.0이었습니다. 그림을 새로 그려 목소리를 손상시켰기 때문입니다. 이런 일이 생기면 도구가 경고합니다.
@@ -92,5 +98,5 @@ uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wa
 ## 감사의 말
 
 - 아이디어는 [rikard_io](https://x.com/rikard_io/status/2130413584966365362)에게서 왔습니다: "Nano Banana 3로 오디오를 편집할 수 있을까? 된다! 그래야 할까? 아마 아닐 것이다."
-- 연설은 [퍼블릭 도메인](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)입니다(존 F. 케네디 대통령 도서관). 차임 소리는 Qvantor의 [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)(CC0)이며, 이 예를 위해 섞은 것입니다.
+- 연설은 퍼블릭 도메인입니다. [음성](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)은 존 F. 케네디 대통령 도서관, 시연 영상에 쓰인 [필름](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv)은 NASA의 자료입니다. 차임 소리는 Qvantor의 [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)(CC0)이며, 두 번째 예를 위해 섞은 것입니다. 시연 영상의 바나나 그림은 구글의 [Noto Emoji](https://github.com/googlefonts/noto-emoji)에서 가져왔습니다.
 - 구글과 관련이 없습니다. [MIT 라이선스](../LICENSE).

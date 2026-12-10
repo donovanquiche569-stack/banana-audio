@@ -2,33 +2,38 @@
 
 [English](../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · **Deutsch** · [Português](README.pt-BR.md) · [Русский](README.ru.md)
 
-Entfernt ein bestimmtes Geräusch aus einer Aufnahme (eine Glocke, einen Signalton, Vogelrufe, Schritte) und lässt die Stimme stehen.
+Entfernt ein bestimmtes Geräusch aus einer Aufnahme (Applaus und Jubel, einen Signalton, Vogelrufe, Schritte) und lässt alles andere stehen.
 
 Ein Spektrogramm zeigt Ton als Bild. Du beschreibst, wie das störende Geräusch in diesem Bild aussieht, Googles Bildmodell Nano Banana 3 löscht es dort, und das bearbeitete Bild dient dann als Maske für deine Originalaufnahme. Es wird kein Ton erzeugt, und das Bild wird nie in Ton zurückverwandelt: Die Aufnahme wird nur dort leiser, wo das Bild dunkel geworden ist, und alles außerhalb der angegebenen Abschnitte bleibt exakt, wie es war.
 
 ![Vorher, nachher und was entfernt wurde](../examples/check.png)
 
-*Ein für diese Demo hineingemischter Signalton liegt über „We choose to go to the Moon“ (Kennedy, 1962). Oben: vorher. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
+*Applaus und Jubel bei „We choose to go to the Moon“ (Kennedy, 1962). Beides gehört zur Originalaufnahme, nichts wurde hineingemischt. Oben: die Originalaufnahme. Mitte: nachher. Unten: was entfernt wurde. [Mit Ton abspielen](https://cdn.jsdelivr.net/gh/donovanquiche569-stack/banana-audio@eca3f70/examples/demo.mp4) oder [herunterladen](../examples/demo.mp4).*
 
 Es ist ein Agent-Skill (für Claude Code und andere Agenten, die `SKILL.md` lesen) und zugleich ein einfaches Kommandozeilenwerkzeug.
 
 ## Wofür es taugt und wofür nicht
 
-Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, wie nah das Ergebnis an der sauberen Aufnahme liegt, in dB (SI-SDR, höher ist besser). Die gewöhnlichen Rauschfilter (`afftdn` aus ffmpeg und das Python-Paket `noisereduce`) liefen mit der Einstellung, die am besten abschnitt.
+Es taugt dafür, **ein** Geräusch zu entfernen und alles andere zu lassen, wie es ist. Soll nur die Stimme übrig bleiben, nimm einen KI-Rauschfilter für Sprache wie [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet): Er ist kostenlos, läuft auf dem eigenen Rechner und entfernt alles außer der Stimme.
 
-| Geräusch über der Stimme | Unbearbeitet | banana-audio | Bester gewöhnlicher Rauschfilter |
-|---|---|---|---|
-| Ein Signalton, dreimal (das Beispiel oben) | 7,2 | **18,3** | 7,2 |
-| Eine Glocke | 3,0 | **12,6** | 3,4 |
-| Eine Glocke, 6 dB lauter als die Stimme | −6,0 | **9,3** | −6,0 |
-| Vogelrufe | 3,0 | **15,5** | 3,1 |
-| Schritte | 3,0 | **11,5** | 7,0 |
-| Eine tickende Uhr | 6,0 | **8,6** | 7,0 |
-| Weißes Rauschen | 8,0 | 13,0 | **14,0** |
+Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, wie nah das Ergebnis an der sauberen Aufnahme liegt, in dB (SI-SDR, höher ist besser). Die klassischen Rauschfilter (`afftdn` aus ffmpeg und das Python-Paket `noisereduce`) liefen mit der Einstellung, die am besten abschnitt, DeepFilterNet 3 mit den Standardeinstellungen.
 
-Pro Zeile wurde nur eine Aufnahme getestet, die Werte sind also ein grober Anhaltspunkt. Auch von Lauf zu Lauf schwanken sie ein wenig: Der Wert für den Signalton ist der Mittelwert aus vier Läufen, von 18,0 bis 19,1, und die Dateien in `examples/` stammen aus dem Lauf mit 19,1. Die übrigen Aufnahmen liegen nicht in diesem Repository.
+| Aufnahme | Geräusch über der Stimme | Unbearbeitet | banana-audio | Bester klassischer Rauschfilter | DeepFilterNet 3 |
+|---|---|---|---|---|---|
+| Stadion | Applaus und Jubel, so laut wie die Stimme | 1,4 | **7,0** | 4,7 | 5,5 |
+| Stadion | Ein Signalton, dreimal | 7,2 | **18,3** | 7,2 | 10,8 |
+| Sprecher | Eine Glocke | 3,0 | 12,6 | 3,4 | **13,7** |
+| Sprecher | Eine Glocke, 6 dB lauter als die Stimme | −6,0 | 9,3 | −6,0 | **11,7** |
+| Sprecher | Vogelrufe | 3,0 | 15,5 | 3,1 | **17,3** |
+| Sprecher | Schritte | 3,0 | 11,5 | 7,0 | **17,4** |
+| Sprecher | Eine tickende Uhr | 6,0 | 8,6 | 7,0 | **11,6** |
+| Sprecher | Weißes Rauschen | 8,0 | 13,0 | 14,0 | **14,5** |
 
-Es ist das falsche Werkzeug für gleichmäßiges Rauschen (nimm einen Rauschfilter), für Musik oder andere Stimmen unter der Stimme (nimm ein Werkzeug zur Stem-Trennung) und zum Hinzufügen oder Wiederherstellen von Ton: Als es eine Lücke füllen sollte, zeichnete das Modell Worte, die nie gesprochen wurden. Menschenmengen, mehrere Sprecher, Sirenen und Wind sind ungetestet.
+Die Stadionaufnahme (Kennedys Rede) hat einen Hintergrund, der bleiben soll. DeepFilterNet entfernt ihn mit: Zwischen den Wörtern fällt er von −37 auf −88 dB, während banana-audio ihn lässt, wie er ist. Bei der Sprecheraufnahme ist hinter der Stimme nichts, und dort liegt DeepFilterNet jedes Mal vorn.
+
+Für Applaus und Jubel wurde Publikumslärm von anderen Stellen der Rede über drei Abschnitte gelegt, in denen keiner zu hören ist, und jeder Abschnitt dreimal bereinigt; der Wert ist das Mittel. In den übrigen Zeilen wurde jeweils nur eine Aufnahme getestet, die Werte sind also ein grober Anhaltspunkt. Auch von Lauf zu Lauf schwanken sie ein wenig: Der Wert für den Signalton ist der Mittelwert aus vier Läufen, von 18,0 bis 19,1. Die Dateien zum Signalton liegen in [`examples/`](../examples), die Sprecheraufnahmen sind nicht in diesem Repository.
+
+Es ist auch das falsche Werkzeug, um Musik oder andere Stimmen unter der Stimme zu entfernen (nimm ein Werkzeug zur Stem-Trennung) oder um Ton hinzuzufügen oder wiederherzustellen: Als es eine Lücke füllen sollte, zeichnete das Modell Worte, die nie gesprochen wurden. Mehrere Sprecher, Sirenen und Wind sind ungetestet.
 
 ## Installation
 
@@ -39,7 +44,7 @@ git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skill
 export GEMINI_API_KEY=...
 ```
 
-Das ist der Skill-Ordner von Claude Code; andere Agenten haben ihren eigenen. Dann bitte einfach darum: *„Entferne den Signalton aus interview.wav.“* Der Agent sieht sich das Bild an, beschreibt das Geräusch, löscht es und prüft das Ergebnis.
+Das ist der Skill-Ordner von Claude Code; andere Agenten haben ihren eigenen. Dann sag einfach: *„Entferne den Applaus aus speech.wav.“* Der Agent sieht sich das Bild an, beschreibt das Geräusch, löscht es und prüft das Ergebnis.
 
 ## Auf der Kommandozeile
 
@@ -47,17 +52,18 @@ Das ist der Skill-Ordner von Claude Code; andere Agenten haben ihren eigenen. Da
 cd ~/.claude/skills/banana-audio
 
 # 1. Wo ist das Geräusch, und wie sieht es aus?
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac
-uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac
+uv run scripts/banana_audio.py look examples/speech_with_crowd.flac --at 3:8
 
 # 2. Löschen: ein --at für jede Stelle
-uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
-  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
-  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
-  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+uv run scripts/banana_audio.py erase examples/speech_with_crowd.flac -o clean.wav --at 0:15.2 \
+  --what "a crowd clapping and cheering: a dense, even, fine-grained grey haze, like sandpaper, that fills the picture from the bottom up to about 4.8 kHz, brightest below 1.6 kHz and again around 2.5 kHz. It lies in the gaps between the voice's groups of lines and also behind and between those lines. The hair-thin vertical lines of single claps and the faint short wavy strokes of shouts and whistles belong to it" \
+  --keep "a man's voice: a few short groups of bright, clear, evenly stacked lines that bend and slope, from about 0.2 up to 4.3 kHz, with the broad soft-edged vertical bands of its consonants. Where there is no voice, the result is pure black"
 ```
 
 Du bekommst `clean.wav`, `clean.removed.wav` mit dem entfernten Geräusch und für jede Stelle ein Bild mit BEFORE (vorher), AFTER (nachher) und REMOVED (entfernt). Taucht in REMOVED die Stimme auf, hat die Bearbeitung etwas von ihr mitgenommen.
+
+Wo das störende Geräusch allein zu hören ist, etwa bei langem Applaus zwischen zwei Sätzen, schreib `--silence START:END` statt `--at`. Dieser Abschnitt wird ohne das Modell stumm geschaltet: Das kostet nichts, und das Modell kann dort keine Stimme hineinzeichnen, die es nie gab.
 
 **Alles hängt an der Beschreibung.** „Entferne die Vögel“ bewirkte nichts (3,0 → 3,1 dB); erst als ihre Striche und deren Höhe beschrieben waren, verschwanden sie (→ 15,6 dB; hier lag beim Beschreiben das Bild der sauberen Aufnahme vor). In [SKILL.md](../SKILL.md) steht, wie häufige Geräusche aussehen. Schreib die Beschreibung auf Englisch: So wurde hier alles getestet.
 
@@ -72,7 +78,7 @@ Du bekommst `clean.wav`, `clean.removed.wav` mit dem entfernten Geräusch und f�
 
 `GOOGLE_API_KEY` wird nur gelesen, wenn `GEMINI_API_KEY` nicht gesetzt ist.
 
-- **Kosten:** etwa 6 US-Cent pro Bild bei Googles [Preisen](https://ai.google.dev/gemini-api/docs/pricing) vom Dezember 2026. Jedes Bild wird zweimal bearbeitet und gemittelt, eine kurze Stelle kostet also etwa 12 Cent. Bricht ein Lauf ab, bleiben die fertigen Bilder erhalten, und der nächste macht dort weiter.
+- **Kosten:** etwa 6 US-Cent pro Bild bei Googles [Preisen](https://ai.google.dev/gemini-api/docs/pricing) vom Dezember 2026. Jedes Bild wird zweimal bearbeitet und gemittelt, eine kurze Stelle kostet also etwa 12 Cent, das Beispiel oben 24. Bricht ein Lauf ab, bleiben die fertigen Bilder erhalten, und der nächste macht dort weiter.
 - **Datenschutz:** Ein Bild zeigt 8,2 Sekunden deiner Aufnahme, und ein Spektrogramm lässt sich in verständliche Sprache zurückverwandeln. Schick nichts, was du nicht weitergeben darfst.
 - **Getestet** unter Linux, über Vertex AI und über ein Gateway. Für die direkte Gemini-API war kein gültiger Schlüssel zur Hand: Googles Server akzeptiert das Format der Anfrage, der Rest dieses Wegs wurde mit einem Mock-Server getestet.
 - **Andere Modelle:** Beim schwierigsten der drei Signaltöne (unbearbeitet 9,8 dB, 17 bis 19 mit Nano Banana 3) ergab ein Versuch mit Nano Banana 2.1 (`--model gemini-nano-banana-2.1`) 15,0. Eine Bearbeitung mit einem GPT-Bildmodell ergab 4,0: Es zeichnete das Bild neu und beschädigte die Stimme. Das Werkzeug warnt, wenn das passiert.
@@ -92,5 +98,5 @@ Man kann auch das bearbeitete Bild selbst wieder in Ton verwandeln, aber dann is
 ## Dank
 
 - Die Idee stammt von [rikard_io](https://x.com/rikard_io/status/2130413584966365362): „Kann man mit Nano Banana 3 Audio bearbeiten? Ja! Sollte man? Wahrscheinlich nicht.“
-- Die Rede ist [gemeinfrei](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) (John F. Kennedy Presidential Library). Der Signalton ist [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/) von Qvantor, CC0; er wurde für dieses Beispiel hineingemischt.
+- Die Rede ist gemeinfrei: Der [Ton](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg) stammt aus der John F. Kennedy Presidential Library, der [Film](https://commons.wikimedia.org/wiki/File:President_Kennedy%27s_Speech_at_Rice_University.ogv) in der Demo von der NASA. Der Signalton ist [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/) von Qvantor, CC0; er wurde für das zweite Beispiel hineingemischt. Die Banane in der Demo stammt aus Googles [Noto Emoji](https://github.com/googlefonts/noto-emoji).
 - Nicht mit Google verbunden. [MIT-Lizenz](../LICENSE).
