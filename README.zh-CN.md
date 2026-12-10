@@ -1,0 +1,94 @@
+# banana-audio
+
+[English](README.md)
+
+从录音里只擦掉一种声音（铃声、提示音、鸟叫、脚步声），人声保留。
+
+声音可以画成一张图，叫频谱图。你描述要去掉的声音在图上长什么样，谷歌的图像模型 Nano Banana 3 把它从图上擦掉，工具再拿改好的图当遮罩，去压低原始录音。整个过程不生成任何声音：图上变暗的地方才压低，你指定的时段以外，一个采样都不动。
+
+![处理前、处理后、被拿掉的部分](examples/check.png)
+
+*肯尼迪 1962 年说「We choose to go to the Moon」时，一串提示音正好压在上面。上：处理前。中：处理后。下：被拿掉的声音。[点这里听](examples/demo.mp4)。*
+
+它是一个 agent 技能（Claude Code，以及其他能读 `SKILL.md` 的 agent 都能用），也可以直接当命令行工具用。
+
+## 适合什么，不适合什么
+
+分数表示结果和干净原声有多接近，单位 dB（SI-SDR），越高越好。测试方法是往人声里混进一种声音，再把它去掉。普通降噪用的是 ffmpeg 的 `afftdn` 和 Python 包 `noisereduce`，取它们调到最好时的成绩。
+
+| 压在人声上的声音 | 不处理 | banana-audio | 最好的普通降噪 |
+|---|---|---|---|
+| 提示音，响三次（就是上面的例子） | 7.2 | **18.3** | 7.2 |
+| 铃声 | 3.0 | **12.6** | 3.4 |
+| 比人声响 6 dB 的铃声 | −6.0 | **9.3** | −6.0 |
+| 鸟叫 | 3.0 | **15.5** | 3.1 |
+| 脚步声 | 3.0 | **11.5** | 7.0 |
+| 时钟滴答 | 6.0 | **8.6** | 7.0 |
+| 白噪声 | 8.0 | 13.0 | **14.0** |
+
+每行只测了一段录音，当作大致参考。同样的命令每次结果也略有出入：提示音是四次的平均，从 18.0 到 19.1。仓库里只放了提示音这个例子的录音。
+
+这些情况不要用它：均匀的底噪（用降噪软件）、人声底下的音乐或别人说话（用人声分离工具）、添加或修补声音。让它补一段缺失的语音，它画出来的是没人说过的话。人群、多人说话、警报、风声都还没测过。
+
+## 安装
+
+需要 [ffmpeg](https://ffmpeg.org/)、[uv](https://docs.astral.sh/uv/)（或者装了 numpy 的 Python 3.10 以上），以及一个开通了付费的 [Gemini API key](https://aistudio.google.com/apikey)，因为谷歌的图像模型没有免费额度。没有 key 也能用，[图片自己手动改](#图片发到哪里)就行。
+
+```bash
+git clone https://github.com/donovanquiche569-stack/banana-audio ~/.claude/skills/banana-audio
+export GEMINI_API_KEY=...
+```
+
+这是 Claude Code 的技能目录，其他 agent 放到各自的目录里。装好后直接说：「把 interview.wav 里的提示音去掉」。agent 会自己看图、描述、擦除，再检查结果。
+
+## 命令行用法
+
+```bash
+cd ~/.claude/skills/banana-audio
+
+# 1. 声音在哪里，长什么样？
+uv run scripts/banana_audio.py look examples/speech_with_chime.flac
+uv run scripts/banana_audio.py look examples/speech_with_chime.flac --at 2:3.4
+
+# 2. 擦掉它，每一处写一个 --at
+uv run scripts/banana_audio.py erase examples/speech_with_chime.flac -o clean.wav \
+  --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
+  --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
+  --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+```
+
+会得到 `clean.wav`、装着被拿掉的声音的 `clean.removed.wav`，以及每一处一张检查图，分 BEFORE（处理前）、AFTER（处理后）、REMOVED（被拿掉的）三格。REMOVED 里如果出现人声的弯线，说明误伤了人声。
+
+**成败全看描述。** 只说「去掉鸟叫」完全没用（3.0 → 3.1 dB）；说清鸟叫在图上的笔画和高度，就擦掉了（→ 15.6 dB，这次写描述时手边有干净录音的图）。常见声音长什么样，[SKILL.md](SKILL.md) 里有一张表。描述建议用英文，测试都是用英文做的。
+
+## 图片发到哪里
+
+| 你有什么 | 怎么设置 |
+|---|---|
+| Gemini API key | `GEMINI_API_KEY` |
+| Vertex AI | `GEMINI_API_KEY` 填它的 API key，再加 `GOOGLE_GEMINI_BASE_URL=https://aiplatform.googleapis.com/v1/projects/你的项目/locations/global/publishers/google` |
+| 兼容 Gemini API 的网关 | `GEMINI_API_KEY` 填网关的 key，再加 `GOOGLE_GEMINI_BASE_URL=https://你的网关` |
+| 什么接口都没有 | 不用设置，命令后面加 `--by-hand`。工具会写出图片和提示词，你用任何软件改好图，再跑一次同样的命令就接着往下走 |
+
+- **费用：** 按谷歌 2026 年 12 月的[价格](https://ai.google.dev/gemini-api/docs/pricing)，每改一张图约 6 美分。每张图改两遍取平均，所以一处短声音约 12 美分。中途断了，已改好的图会留着，重跑时接着用。
+- **隐私：** 每张图包含 8.2 秒录音，而频谱图可以还原成听得懂的话。不能外传的录音不要发。
+- **测过的环境：** Linux，通过 Vertex AI 和一个网关。直连 Gemini API 这条路只用模拟服务器测过，发送的请求和另外两条相同。
+- **换别的模型：** 在三次提示音里最难的那处（不处理 9.8 dB，Nano Banana 3 为 17 到 19），Nano Banana 2.1（`--model gemini-nano-banana-2.1`）试了一次，得 15.0。用 GPT 图像模型改的图只有 4.0：它把图重画了一遍，伤了人声。遇到这种情况工具会警告。
+
+## 原理
+
+1. 每个时段画成一张或几张灰度图，每张 8.2 秒、0–12 kHz（24 kHz 采样、1024 点 FFT，从黑到白是 80 dB）。
+2. Nano Banana 3 按描述擦掉那个形状，擦两遍。
+3. 前后两张图的差值，取平均并校正整体亮度后，就是每个位置该压低多少 dB。这个增益用在原始录音上：原采样率、每个声道、保留原来的相位。12 kHz 以上沿用 11–12 kHz 的增益。
+
+长录音没问题，只有你指定时段周围那几张 8.2 秒的图会发给模型。一小时的立体声，除去模型的时间不到一分钟，占 3.5 GB 内存。
+
+直接把改好的图转回声音也行得通，但那样整段录音就都是合成的了。
+
+`uv run tests/test_offline.py` 不调用模型，就能检查以上所有环节。
+
+## 致谢
+
+- 想法来自 [rikard_io](https://x.com/rikard_io/status/2130413584966365362)：「能用 Nano Banana 3 编辑音频吗？能！应该这么做吗？大概不应该。」
+- 演讲录音属于[公有领域](https://commons.wikimedia.org/wiki/File:Jfk_rice_university_we_choose_to_go_to_the_moon.ogg)（肯尼迪总统图书馆）。提示音是 Qvantor 的 [Celesta Chime Descending](https://freesound.org/people/Qvantor/sounds/879801/)，CC0，为做这个例子混进去的。
+- 与谷歌无关。[MIT 许可证](LICENSE)。

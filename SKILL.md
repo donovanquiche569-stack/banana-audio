@@ -1,0 +1,78 @@
+---
+name: banana-audio
+description: Erase one particular sound that lies over a recording (a bell, a chime or beep, bird calls, footsteps, clock ticks) and keep the voice and everything else, by letting Google's image model Nano Banana 3 edit the recording's spectrogram picture. Use whenever the user wants a specific noise taken out of an interview, a speech, a field recording or a clip's sound, says that ordinary noise reduction did not help, or asks to process audio with Nano Banana or through a spectrogram (去掉录音里的铃声 / 鸟叫 / 提示音 / 脚步声, 只去掉某个声音, 降噪没用, 用 banana 处理音频, 频谱图改声音). It also says what to use instead for an even hiss, music under a voice, adding a sound or cutting a word.
+---
+
+# banana-audio
+
+A spectrogram shows a sound as a picture: time from left to right, pitch from bottom to top, brightness for loudness. A bell becomes a ladder of level lines, a bird call an arch. An image model can erase such a shape when it is told what the shape looks like. The tool then uses the edited picture only as a mask: it turns the original recording down where the picture went dark, and never up. Nothing is generated, and everything outside the spans you name stays sample-identical.
+
+```bash
+A=scripts/banana_audio.py      # in this skill's folder; use the full path
+uv run $A look  rec.wav                 # the whole recording: where is the sound?
+uv run $A look  rec.wav --at 7:8.4      # 8.2 s around it, the very picture the model will get, with dashes at 7 and 8.4 s: what does it look like?
+uv run $A erase rec.wav -o rec_clean.wav --at 7:8.4 --at 9.5:10.9 --what "how it looks" [--keep "..."] [--hz 3000:9000]
+```
+
+It needs ffmpeg. `uv run` brings numpy along; without uv, any Python 3.10+ that has numpy works. Input is any audio or video file that ffmpeg reads. Output is a `.wav` with the input's sample rate, channels and length.
+
+## Before the first call
+
+- **Key:** `GEMINI_API_KEY`. If none is set, ask the user for one, or use `--by-hand` (below). `GOOGLE_GEMINI_BASE_URL` sends the calls to Vertex AI or another gateway; the README has the addresses.
+- **Cost:** about 6 US cents per edit and two edits per picture, so about 12 cents for one short place. Tell the user before a job with many places.
+- **Privacy:** every picture shows 8.2 s of the recording and goes to the provider of the model, and a spectrogram can be turned back into understandable speech. Ask first if the recording may be confidential.
+
+## Is this the right tool?
+
+| The user wants | Use |
+|---|---|
+| One sound with a shape of its own taken off a voice or a field recording | this skill |
+| An even hiss taken off | a denoiser, e.g. `ffmpeg -i in.wav -af afftdn=nr=30:nf=-35 out.wav` with `nf` near the noise floor (try −20 to −50). It beat this tool on white noise |
+| Music or other people's talk taken from under a voice | a stem separator such as demucs. In the picture both look much like the wanted voice |
+| A sound added | mix in a real recording of it, e.g. with ffmpeg's `amix`. Asked once to draw bird calls in, the model drew none |
+| A word dropped | cut the waveform in the gaps around the word |
+| A lost bit of speech restored | record it again. The model draws something that looks like speech but was never said, so in a real recording it would be a forgery |
+
+## Steps
+
+1. **Find it.** `look` at the whole recording, then `look --at START:END` at each place, and read that picture.
+2. **Set the spans.** One `--at` for each place, all in one call when it is the same sound. Start just before the sound and end where it has faded: inside a span the model may also thin out quiet room sound that you want, outside it nothing changes. A sound that goes on for long takes one long span (at most 60 s per call); the tool splits it into several pictures.
+3. **Describe the picture, not the sound.** This decides success. "Remove the bird song" left real birdsong untouched; describing its strokes and their height took it out. In `--what`, give the shape, how thick or faint it is, between which kHz it lies, and every part of it: the sharp vertical line where a bell is struck and the grey haze after it belong to the sound, and stay in if you leave them out. The tool itself tells the model where in the picture a short span lies. In `--keep`, describe the wanted sound the same way, room sound included; the default describes a voice.
+
+   | Sound | What it looked like in the tests |
+   |---|---|
+   | Voice (to keep) | stacks of lines below about 4 kHz that bend and slope; its consonants are broad, soft-edged, full-height vertical bands |
+   | Bell | a ladder of perfectly level thin lines, always at the same heights, starting at a straight vertical edge and fading to the right over 1-2 s |
+   | Chime | a staircase of short level lines, each starting at a hair-thin vertical line that runs to the top of the picture, with grey haze to the right |
+   | Bird calls | bright arches, hooks or combs of thin slanted strokes, mostly between 2 and 9 kHz, often with a hazy tail |
+   | Clock ticks | short level lines stacked like a comb, repeating at even steps |
+   | Footsteps | groups of hair-thin, faint, full-height vertical lines, with grey grain between them |
+
+   What worked for a chime that rang three times during a speech (`examples/speech_with_chime.flac`):
+
+   ```bash
+   uv run $A erase speech_with_chime.flac -o clean.wav --at 2:3.4 --at 4.5:5.9 --at 11.2:12.6 \
+     --what "a chime of six quick notes: six perfectly level thin bright lines that step down like a staircase from about 2.1 to 0.6 kHz, each starting at a sharp left edge and fading to the right within a second, together with the hair-thin, perfectly straight vertical lines that rise from those starts to the very top of the image, and the grey haze to their right above 4 kHz" \
+     --keep "stacks of lines below about 4.5 kHz that bend and curve (the voice) and the even grey grain at the bottom (the hall)"
+   ```
+4. **Erase.** The tool prints how many edits it will make, four at a time. One short place took 33 to 85 s in the tests, three places 43 to 87 s, and a 60 s span needs 18 edits. Give a long call a long timeout or run it in the background. If it breaks off, run the same command again: finished edits are kept. `--hz LOW:HIGH` leaves all other pitches untouched; it is optional and must be generous, because a band drawn slightly too narrow leaves the sound in.
+5. **Check the work.** You can't hear it, so read `rec_clean.check.png` (with several spans, one such file for each): the REMOVED panel should hold only the unwanted sound. Bending voice stacks in it mean that the edit took some of the voice. `rec_clean.removed.wav` is the same thing to listen to. Act on the NOTE lines that the tool prints.
+   - The sound is still there: describe its strokes more exactly, or name the ones that were missed.
+   - The voice was eaten: describe the voice in `--keep`, add `--hz`, or shorten the span.
+   - Erase again from the original, not from the cleaned file.
+6. **Hand over** the cleaned file and the removed sound, and ask the user to listen: a good picture is not proof of a good sound.
+
+To put it back into a clip without touching the picture: `ffmpeg -i clip.mp4 -i rec_clean.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k clip_clean.mp4`.
+
+## Without an API: `--by-hand`
+
+Add `--by-hand` to the same `erase` command. It writes the pictures and the prompt to `rec_clean.pictures/`, says which file to save each edited picture as, and stops. Once those files are there, the same command finishes the job. Any editor will do that keeps the rest of the picture exactly in place. Nano Banana 3 does. Nano Banana 2.1 came close on the one chime it was tried on, and a GPT image model redrew the picture and damaged the voice; the tool warns when that happens.
+
+## Limits
+
+- It only turns things down. Where the unwanted sound covered the voice completely, a dent stays, and a sound as loud as the voice leaves a faint haze in the pauses.
+- The picture ends at 12 kHz; above that the sound follows the gain found at 11-12 kHz.
+- Not tested: music, crowds, several speakers, sirens, wind.
+- If the recording is evidence or an archive piece, keep the original next to the cleaned one and say that a sound was removed.
+
+README.md has the measured scores.

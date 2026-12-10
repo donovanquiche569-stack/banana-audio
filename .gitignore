@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.env
+.DS_Store
+
+# what the tool writes next to a recording
+*.look*.png
+*.check*.png
+*.removed.wav
+*.pictures/
+/clean.wav
+.ruff_cache/
