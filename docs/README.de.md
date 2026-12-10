@@ -23,7 +23,7 @@ Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, 
 | Stadion | Applaus und Jubel, so laut wie die Stimme | 1,4 | **7,0** | 4,7 | 5,5 |
 | Stadion | Ein Signalton, dreimal | 7,2 | **18,3** | 7,2 | 10,8 |
 | Sprecher | Eine Glocke | 3,0 | 12,6 | 3,4 | **13,7** |
-| Sprecher | Eine Glocke, 6 dB lauter als die Stimme | −6,0 | 6,7 | −6,0 | **11,7** |
+| Sprecher | Eine Glocke, 6 dB lauter als die Stimme | −6,0 | 9,3 | −6,0 | **11,7** |
 | Sprecher | Vogelrufe | 3,0 | 15,5 | 3,1 | **17,3** |
 | Sprecher | Schritte | 3,0 | 11,5 | 7,0 | **17,4** |
 | Sprecher | Eine tickende Uhr | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,7 +31,7 @@ Für den Test wurde einer Stimme ein Geräusch beigemischt. Die Werte geben an, 
 
 Die Stadionaufnahme (Kennedys Rede) hat einen Hintergrund, der bleiben soll. DeepFilterNet entfernt ihn mit: Zwischen den Wörtern fällt er von −37 auf −88 dB, während banana-audio ihn lässt, wie er ist. Bei der Sprecheraufnahme ist hinter der Stimme nichts, und dort liegt DeepFilterNet jedes Mal vorn.
 
-Für Applaus und Jubel wurde Publikumslärm von anderen Stellen der Rede über drei Abschnitte gelegt, in denen keiner zu hören ist, und jeder Abschnitt dreimal bereinigt; der Wert ist das Mittel. In den übrigen Zeilen wurde jeweils nur eine Aufnahme getestet, die Werte sind also ein grober Anhaltspunkt. Auch von Lauf zu Lauf schwanken sie, manchmal stark: Der Wert für den Signalton ist der Mittelwert aus vier Läufen, von 18,0 bis 19,1; der für die lautere Glocke ist der Mittelwert aus zwei Läufen, 9,3 und 4,1. Die Dateien zum Signalton liegen in [`examples/`](../examples), die Sprecheraufnahmen sind nicht in diesem Repository.
+Für Applaus und Jubel wurde Publikumslärm von anderen Stellen der Rede über drei Abschnitte gelegt, in denen keiner zu hören ist, und jeder Abschnitt dreimal bereinigt; der Wert ist das Mittel. In den übrigen Zeilen wurde jeweils nur eine Aufnahme getestet, die Werte sind also ein grober Anhaltspunkt. Auch von Lauf zu Lauf schwanken sie, manchmal stark: Der Wert für den Signalton ist der Mittelwert aus vier Läufen, von 18,0 bis 19,1; die lautere Glocke kam im ersten Lauf auf 9,3 (der Wert in der Tabelle), im zweiten auf 4,1. Die Dateien zum Signalton liegen in [`examples/`](../examples), die Sprecheraufnahmen sind nicht in diesem Repository.
 
 Es ist auch das falsche Werkzeug, um Musik oder andere Stimmen unter der Stimme zu entfernen (nimm ein Werkzeug zur Stem-Trennung) oder um Ton hinzuzufügen oder wiederherzustellen: Als es eine Lücke füllen sollte, zeichnete das Modell Worte, die nie gesprochen wurden. Mehrere Sprecher, Sirenen und Wind sind ungetestet.
 

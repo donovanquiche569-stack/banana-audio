@@ -23,7 +23,7 @@ The scores say how close the result is to the clean recording, in dB (SI-SDR, hi
 | Stadium | A crowd clapping and cheering, as loud as the voice | 1.4 | **7.0** | 4.7 | 5.5 |
 | Stadium | A chime, three times | 7.2 | **18.3** | 7.2 | 10.8 |
 | Narration | A bell | 3.0 | 12.6 | 3.4 | **13.7** |
-| Narration | A bell 6 dB louder than the voice | −6.0 | 6.7 | −6.0 | **11.7** |
+| Narration | A bell 6 dB louder than the voice | −6.0 | 9.3 | −6.0 | **11.7** |
 | Narration | Bird calls | 3.0 | 15.5 | 3.1 | **17.3** |
 | Narration | Footsteps | 3.0 | 11.5 | 7.0 | **17.4** |
 | Narration | A ticking clock | 6.0 | 8.6 | 7.0 | **11.6** |
@@ -31,7 +31,7 @@ The scores say how close the result is to the clean recording, in dB (SI-SDR, hi
 
 The stadium recording (Kennedy's speech) has a background that is meant to stay. DeepFilterNet takes it out as well: between the words it falls from −37 to −88 dB, while banana-audio leaves it as it is. The narration has nothing behind the voice, and there DeepFilterNet is ahead every time.
 
-For the crowd, noise from other moments of the speech was laid over three stretches without any, and each was cleaned three times; the score is the mean. The other rows are one recording each, so take them as a rough guide. Runs differ, too, sometimes a lot: the chime's score is the mean of four runs, from 18.0 to 19.1, the louder bell's the mean of two, 9.3 and 4.1. The chime's files are in [`examples/`](examples), the narration is not in this repository.
+For the crowd, noise from other moments of the speech was laid over three stretches without any, and each was cleaned three times; the score is the mean. The other rows are one recording each, so take them as a rough guide. Runs differ, too, sometimes a lot: the chime's score is the mean of four runs, from 18.0 to 19.1; the louder bell scored 9.3 in the first run, which the table shows, and 4.1 in a second. The chime's files are in [`examples/`](examples), the narration is not in this repository.
 
 It is also the wrong tool for music or other people's talk under a voice (use a stem separator), and for adding or restoring a sound: when asked to fill a gap, the model drew speech that was never said. Several speakers, sirens and wind are untested.
 

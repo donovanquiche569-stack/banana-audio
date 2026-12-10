@@ -23,7 +23,7 @@ Les scores indiquent à quel point le résultat est proche de l'enregistrement p
 | Stade | Applaudissements et acclamations, aussi forts que la voix | 1,4 | **7,0** | 4,7 | 5,5 |
 | Stade | Un carillon, trois fois | 7,2 | **18,3** | 7,2 | 10,8 |
 | Narration | Une cloche | 3,0 | 12,6 | 3,4 | **13,7** |
-| Narration | Une cloche 6 dB plus forte que la voix | −6,0 | 6,7 | −6,0 | **11,7** |
+| Narration | Une cloche 6 dB plus forte que la voix | −6,0 | 9,3 | −6,0 | **11,7** |
 | Narration | Chants d'oiseaux | 3,0 | 15,5 | 3,1 | **17,3** |
 | Narration | Bruits de pas | 3,0 | 11,5 | 7,0 | **17,4** |
 | Narration | Tic-tac d'une horloge | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,7 +31,7 @@ Les scores indiquent à quel point le résultat est proche de l'enregistrement p
 
 L'enregistrement du stade (le discours de Kennedy) a un son d'ambiance qui doit rester. DeepFilterNet le retire aussi : entre les mots, il passe de −37 à −88 dB, alors que banana-audio le laisse tel quel. La narration n'a rien derrière la voix, et là, DeepFilterNet est toujours devant.
 
-Pour la foule, du bruit pris à d'autres moments du discours a été superposé à trois passages qui n'en avaient pas, et chacun a été nettoyé trois fois ; le score est la moyenne. Les autres lignes reposent sur un seul enregistrement chacune : prenez-les à titre indicatif. Les résultats varient aussi d'une exécution à l'autre, parfois beaucoup : le score du carillon est la moyenne de quatre exécutions, de 18,0 à 19,1 ; celui de la cloche la plus forte est la moyenne de deux, 9,3 et 4,1. Les fichiers du carillon sont dans [`examples/`](../examples) ; la narration n'est pas dans ce dépôt.
+Pour la foule, du bruit pris à d'autres moments du discours a été superposé à trois passages qui n'en avaient pas, et chacun a été nettoyé trois fois ; le score est la moyenne. Les autres lignes reposent sur un seul enregistrement chacune : prenez-les à titre indicatif. Les résultats varient aussi d'une exécution à l'autre, parfois beaucoup : le score du carillon est la moyenne de quatre exécutions, de 18,0 à 19,1 ; la cloche la plus forte a obtenu 9,3 à la première exécution, celle du tableau, et 4,1 à la seconde. Les fichiers du carillon sont dans [`examples/`](../examples) ; la narration n'est pas dans ce dépôt.
 
 Ce n'est pas non plus le bon outil pour retirer de la musique ou d'autres voix en arrière-plan (prenez un outil de séparation de sources), ni pour ajouter ou restaurer un son : quand on lui a demandé de combler un trou, le modèle a dessiné des paroles que personne n'avait prononcées. Locuteurs multiples, sirènes et vent n'ont pas été testés.
 

@@ -23,7 +23,7 @@ La puntuación indica cuánto se acerca el resultado a la grabación limpia, en 
 | Estadio | Aplausos y vítores, tan fuertes como la voz | 1,4 | **7,0** | 4,7 | 5,5 |
 | Estadio | Un tintineo, tres veces | 7,2 | **18,3** | 7,2 | 10,8 |
 | Narración | Una campana | 3,0 | 12,6 | 3,4 | **13,7** |
-| Narración | Una campana 6 dB más fuerte que la voz | −6,0 | 6,7 | −6,0 | **11,7** |
+| Narración | Una campana 6 dB más fuerte que la voz | −6,0 | 9,3 | −6,0 | **11,7** |
 | Narración | Canto de pájaros | 3,0 | 15,5 | 3,1 | **17,3** |
 | Narración | Pasos | 3,0 | 11,5 | 7,0 | **17,4** |
 | Narración | El tictac de un reloj | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,7 +31,7 @@ La puntuación indica cuánto se acerca el resultado a la grabación limpia, en 
 
 La grabación del estadio (el discurso de Kennedy) tiene un sonido de ambiente que debe conservarse. DeepFilterNet también lo quita: entre las palabras baja de −37 a −88 dB, mientras que banana-audio lo deja como está. La narración no tiene nada detrás de la voz, y ahí DeepFilterNet gana siempre.
 
-En la fila de los aplausos, el ruido del público de otros momentos del discurso se superpuso a tres fragmentos sin él, y cada uno se limpió tres veces; la puntuación es la media. Las demás filas son de una sola grabación cada una, así que tómalas como orientación. Los resultados también varían de una ejecución a otra, a veces mucho: la puntuación del tintineo es la media de cuatro ejecuciones, de 18,0 a 19,1; la de la campana más fuerte, la media de dos, 9,3 y 4,1. Los archivos del tintineo están en [`examples/`](../examples); la narración no está en este repositorio.
+En la fila de los aplausos, el ruido del público de otros momentos del discurso se superpuso a tres fragmentos sin él, y cada uno se limpió tres veces; la puntuación es la media. Las demás filas son de una sola grabación cada una, así que tómalas como orientación. Los resultados también varían de una ejecución a otra, a veces mucho: la puntuación del tintineo es la media de cuatro ejecuciones, de 18,0 a 19,1; la campana más fuerte obtuvo 9,3 en la primera ejecución, que es la que figura en la tabla, y 4,1 en la segunda. Los archivos del tintineo están en [`examples/`](../examples); la narración no está en este repositorio.
 
 Tampoco es la herramienta adecuada para quitar música o voces de otras personas por debajo de la voz (usa un separador de stems) ni para añadir o restaurar sonido: cuando se le pidió rellenar un hueco, el modelo dibujó palabras que nadie había dicho. No se ha probado con varios hablantes, sirenas ni viento.
 

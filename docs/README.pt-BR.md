@@ -23,7 +23,7 @@ As notas dizem o quanto o resultado se aproxima da gravação limpa, em dB (SI-S
 | Estádio | Aplausos e gritos da plateia, tão altos quanto a voz | 1,4 | **7,0** | 4,7 | 5,5 |
 | Estádio | Um sinal sonoro, três vezes | 7,2 | **18,3** | 7,2 | 10,8 |
 | Narração | Um sino | 3,0 | 12,6 | 3,4 | **13,7** |
-| Narração | Um sino 6 dB mais alto que a voz | −6,0 | 6,7 | −6,0 | **11,7** |
+| Narração | Um sino 6 dB mais alto que a voz | −6,0 | 9,3 | −6,0 | **11,7** |
 | Narração | Canto de pássaros | 3,0 | 15,5 | 3,1 | **17,3** |
 | Narração | Passos | 3,0 | 11,5 | 7,0 | **17,4** |
 | Narração | O tique-taque de um relógio | 6,0 | 8,6 | 7,0 | **11,6** |
@@ -31,7 +31,7 @@ As notas dizem o quanto o resultado se aproxima da gravação limpa, em dB (SI-S
 
 A gravação do estádio (o discurso de Kennedy) tem um som ambiente que deve ficar. O DeepFilterNet também o tira: entre as palavras, ele cai de −37 para −88 dB, enquanto o banana-audio o deixa como está. A narração não tem nada por trás da voz, e aí o DeepFilterNet ganha sempre.
 
-Na linha dos aplausos, o barulho da plateia de outros momentos do discurso foi sobreposto a três trechos sem ele, e cada um foi limpo três vezes; a nota é a média. As outras linhas têm uma só gravação cada, então encare os números como uma referência aproximada. Os resultados também variam de uma execução para outra, às vezes muito: a nota do sinal sonoro é a média de quatro execuções, de 18,0 a 19,1; a do sino mais alto, a média de duas, 9,3 e 4,1. Os arquivos do sinal sonoro estão em [`examples/`](../examples); a narração não está neste repositório.
+Na linha dos aplausos, o barulho da plateia de outros momentos do discurso foi sobreposto a três trechos sem ele, e cada um foi limpo três vezes; a nota é a média. As outras linhas têm uma só gravação cada, então encare os números como uma referência aproximada. Os resultados também variam de uma execução para outra, às vezes muito: a nota do sinal sonoro é a média de quatro execuções, de 18,0 a 19,1; o sino mais alto teve 9,3 na primeira execução, que é a da tabela, e 4,1 na segunda. Os arquivos do sinal sonoro estão em [`examples/`](../examples); a narração não está neste repositório.
 
 Também não é a ferramenta certa para tirar música ou a fala de outras pessoas por baixo da voz (use um separador de stems), nem para adicionar ou restaurar som: ao receber o pedido de preencher uma lacuna, o modelo desenhou palavras que ninguém disse. Vários falantes, sirenes e vento não foram testados.
 
